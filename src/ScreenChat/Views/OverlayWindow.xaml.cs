@@ -112,19 +112,20 @@ public partial class OverlayWindow : Window
         if (!_transparent) Frame.Background = _normalBackground;
 
         // Recria as linhas para a fonte nova valer também nas mensagens antigas,
-        // e tira as de quem passou a ser ignorado
-        for (var i = Messages.Children.Count - 1; i >= 0; i--)
-        {
-            var old = (MessageView)Messages.Children[i];
-            if (_filter.Blocks(old.Message))
-            {
-                Messages.Children.RemoveAt(i);
-                continue;
-            }
+        // tira as de quem passou a ser ignorado e refaz as faixas alternadas
+        var kept = Messages.Children.Cast<MessageView>()
+            .Select(view => view.Message)
+            .Where(message => !_filter.Blocks(message))
+            .ToList();
 
-            var view = new MessageView(old.Message, config) { Tag = old.Tag };
+        Messages.Children.Clear();
+        _stripeNext = true;
+        foreach (var message in kept)
+        {
+            var view = new MessageView(message, config) { Tag = _stripeNext };
+            _stripeNext = !_stripeNext;
             Paint(view);
-            Messages.Children[i] = view;
+            Messages.Children.Add(view);
         }
 
         _expiration.IsEnabled = config.MessageDuration > 0 || config.SystemMessageDuration > 0;
