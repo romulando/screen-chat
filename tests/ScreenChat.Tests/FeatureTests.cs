@@ -233,3 +233,77 @@ public class SettingsDataTests
         }
     }
 }
+
+public class EmoteCacheTests
+{
+    private static Task<(string, long)> Loaded(long bytes) => Task.FromResult(("emote", bytes));
+
+    [Fact]
+    public void Passando_do_teto_descarta_o_usado_ha_mais_tempo()
+    {
+        var cache = new ScreenChat.Views.EmoteCache<string>(budget: 100);
+        cache.Add("a", Loaded(40));
+        cache.Add("b", Loaded(40));
+        Assert.True(cache.TryGet("a", out _)); // "a" vira o mais recente
+
+        cache.Add("c", Loaded(40));
+
+        Assert.True(cache.TryGet("a", out _));
+        Assert.False(cache.TryGet("b", out _));
+        Assert.True(cache.TryGet("c", out _));
+        Assert.Equal(80, cache.Bytes);
+    }
+
+    [Fact]
+    public void Mantem_o_que_acabou_de_chegar_mesmo_maior_que_o_teto()
+    {
+        var cache = new ScreenChat.Views.EmoteCache<string>(budget: 100);
+        cache.Add("a", Loaded(30));
+        cache.Add("grande", Loaded(500));
+
+        Assert.True(cache.TryGet("grande", out _));
+        Assert.Equal(1, cache.Count);
+    }
+
+    [Fact]
+    public void Remover_desconta_os_bytes()
+    {
+        var cache = new ScreenChat.Views.EmoteCache<string>(budget: 100);
+        cache.Add("a", Loaded(30));
+        cache.Remove("a");
+
+        Assert.Equal(0, cache.Bytes);
+        Assert.Equal(0, cache.Count);
+    }
+}
+
+public class InvisibleTextTests
+{
+    [Theory]
+    [InlineData("R\u180E\u180E\u180E.", "R.")]
+    [InlineData("R\uFE0F\uFE0F.", "R.")]
+    [InlineData("a\u3164b\uFFA0c\u115Fd", "abcd")]
+    [InlineData("tag\U000E0041\U000E0042", "tag")]
+    [InlineData("vs\U000E0100", "vs")]
+    [InlineData("a\u200Bb\u2060c\u202Ed", "abcd")]
+    [InlineData("normal \u2800 braille", "normal \u2800 braille")]
+    [InlineData("Ação 漢字 مرحبا", "Ação 漢字 مرحبا")]
+    public void Tira_so_o_que_o_navegador_esconde(string value, string expected) =>
+        Assert.Equal(expected, InvisibleText.Strip(value));
+
+    [Fact]
+    public void Nome_so_de_invisiveis_usa_o_login_do_tiktok()
+    {
+        var message = TikTokClient.ToMessage("\u3164\u3164\u180E", "fulano123", "oi");
+
+        Assert.Equal("fulano123", message!.Author);
+    }
+
+    [Fact]
+    public void Nome_com_enfeite_invisivel_fica_como_veio_e_a_tela_limpa()
+    {
+        var message = TikTokClient.ToMessage("R\u180E\u180E\u180E.", "fulano123", "oi");
+
+        Assert.Equal("R\u180E\u180E\u180E.", message!.Author);
+    }
+}

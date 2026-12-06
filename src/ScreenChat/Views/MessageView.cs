@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
@@ -33,6 +33,13 @@ internal sealed class MessageView : Border
         [ChatPlatform.TikTok] = Frozen("#FE2C55")
     };
 
+    // A reserva do WPF cobre menos escritas que a do navegador; sem estas fontes, símbolos
+    // de nomes "estilosos" (Bamum, Vai, hieróglifos, Batak...) viram quadradinho.
+    // Fonte que não existe no Windows (a Sans Serif Collection é do 11) é só pulada.
+    private static readonly FontFamily ChatFont = new(
+        "Segoe UI, Segoe UI Symbol, Segoe UI Historic, Ebrima, Gadugi, Microsoft Yi Baiti, " +
+        "Mongolian Baiti, Microsoft Himalaya, Javanese Text, Sans Serif Collection");
+
     public ChatMessage Message { get; }
 
     public MessageView(ChatMessage message, AppConfig config)
@@ -46,8 +53,9 @@ internal sealed class MessageView : Border
         var text = CreateText(config);
         var outline = CreateText(config);
 
-        text.Inlines.Add(new Run($"{message.Author}: ") { Foreground = ToBrush(message.Color) });
-        outline.Inlines.Add(new Run($"{message.Author}: ") { Foreground = ToBrush(message.Color) });
+        // O nome passa pelo mesmo tratamento do texto: emojis coloridos e sem caracteres invisíveis
+        text.Inlines.Add(AuthorSpan(message, config.FontSize));
+        outline.Inlines.Add(AuthorSpan(message, config.FontSize));
 
         foreach (var part in message.Parts)
         {
@@ -100,24 +108,38 @@ internal sealed class MessageView : Border
     {
         TextWrapping = TextWrapping.Wrap,
         Foreground = Brushes.White,
-        FontFamily = new FontFamily("Segoe UI"),
+        FontFamily = ChatFont,
         FontSize = config.FontSize,
         FontWeight = FontWeight.FromOpenTypeWeight(config.FontWeight)
     };
+
+    private static Span AuthorSpan(ChatMessage message, double fontSize)
+    {
+        var name = new Span { Foreground = ToBrush(message.Color) };
+        AddText(name.Inlines, $"{message.Author}: ", fontSize);
+        return name;
+    }
 
     private static void AddText(InlineCollection inlines, string value, double fontSize)
     {
         value = value.ReplaceLineEndings(" ");
         var position = 0;
 
+        // Os emojis saem antes: ZWJ e seletor de variação dentro deles fazem parte do desenho
         foreach (System.Text.RegularExpressions.Match match in EmojiData.MatchOne.Matches(value))
         {
-            if (match.Index > position) inlines.Add(new Run(value[position..match.Index]));
+            if (match.Index > position) AddPlain(inlines, value[position..match.Index]);
             inlines.Add(ColorEmoji(match.Value, fontSize));
             position = match.Index + match.Length;
         }
 
-        if (position < value.Length) inlines.Add(new Run(value[position..]));
+        if (position < value.Length) AddPlain(inlines, value[position..]);
+    }
+
+    private static void AddPlain(InlineCollection inlines, string value)
+    {
+        var visible = InvisibleText.Strip(value);
+        if (visible.Length > 0) inlines.Add(new Run(visible));
     }
 
     // O Emoji.Wpf tinge a imagem com a cor do texto: herdando o branco, o emoji vira

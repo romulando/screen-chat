@@ -72,8 +72,9 @@ public partial class OverlayWindow : Window
         _handle = new WindowInteropHelper(this).Handle;
         HwndSource.FromHwnd(_handle).AddHook(WndProc);
 
-        // Não rouba o foco do jogo e fica fora do Alt+Tab
-        SetExtendedStyle(WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, true);
+        // Não rouba o foco do jogo; sem ativação o Windows só põe o ícone na barra de tarefas com APPWINDOW
+        SetExtendedStyle(WS_EX_TOOLWINDOW, false);
+        SetExtendedStyle(WS_EX_NOACTIVATE | WS_EX_APPWINDOW, true);
 
         if (_config.Window is { } saved && IsOnScreen(saved))
         {
@@ -153,6 +154,8 @@ public partial class OverlayWindow : Window
     public void ShowOverlay()
     {
         Show();
+        // Pode ter sido minimizada pela barra de tarefas
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         BringToTop();
         ScrollToEndLater();
     }

@@ -84,8 +84,10 @@ public static class TikTokClient
     {
         if (string.IsNullOrWhiteSpace(text) || text.StartsWith('!')) return null;
 
-        var author = !string.IsNullOrWhiteSpace(nickname) ? nickname : uniqueId;
-        if (string.IsNullOrWhiteSpace(author)) author = "TikTok";
+        // Apelido feito só de caracteres invisíveis ficaria em branco na tela
+        var author = !InvisibleText.IsBlank(nickname) ? nickname!
+            : !InvisibleText.IsBlank(uniqueId) ? uniqueId!
+            : "TikTok";
 
         return new ChatMessage(ChatPlatform.TikTok, author, NameColor, [new TextPart(text)]) { Login = uniqueId };
     }

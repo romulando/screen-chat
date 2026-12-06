@@ -9,7 +9,7 @@
         ResizeMode="CanResize"
         Topmost="True"
         ShowActivated="False"
-        ShowInTaskbar="False"
+        ShowInTaskbar="True"
         UseLayoutRounding="True"
         Left="219" Top="122" Width="665" Height="601"
         MinWidth="250" MinHeight="150">
