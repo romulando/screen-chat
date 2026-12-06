@@ -1,0 +1,136 @@
+<Window x:Class="ScreenChat.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Configurações - Screen Chat"
+        Icon="pack://application:,,,/Assets/icon.ico"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen"
+        Topmost="True"
+        UseLayoutRounding="True"
+        FontFamily="Segoe UI"
+        FontSize="13"
+        Width="400" Height="580">
+    <Window.Resources>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Foreground}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+        </Style>
+        <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource Label}">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="Margin" Value="0,8,0,12" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+        </Style>
+        <Style x:Key="PlatformLogo" TargetType="Image">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+        </Style>
+    </Window.Resources>
+
+    <Border CornerRadius="8" Background="{StaticResource Background}" BorderBrush="{StaticResource Line}" BorderThickness="1">
+        <DockPanel>
+            <Border x:Name="Header" DockPanel.Dock="Top" Height="34" Background="Transparent"
+                    BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                <DockPanel>
+                    <Button x:Name="CloseWindowButton" DockPanel.Dock="Right" Style="{StaticResource CloseButton}"
+                            Content="&#xE8BB;" ToolTip="Fechar" />
+                    <Button x:Name="MinimizeButton" DockPanel.Dock="Right" Style="{StaticResource HeaderButton}"
+                            Content="&#xE921;" ToolTip="Minimizar" />
+                    <Image Source="pack://application:,,,/Assets/logo.png" Style="{StaticResource PlatformLogo}"
+                           Margin="12,0,8,0" />
+                    <TextBlock Text="Screen Chat" Foreground="{StaticResource Foreground}" FontWeight="SemiBold"
+                               VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
+            <!-- Ações fixas no rodapé, sempre visíveis -->
+            <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="24,12">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="CancelButton" Style="{StaticResource SecondaryButton}" Content="Cancelar"
+                            IsCancel="True" Margin="0,0,8,0" />
+                    <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Content="Salvar" IsDefault="True" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="24,20,24,16">
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <Image Source="pack://application:,,,/Assets/twitch.png" Style="{StaticResource PlatformLogo}" />
+                        <TextBlock Text="Nome do canal da Twitch" Style="{StaticResource Label}" Margin="0" />
+                    </StackPanel>
+                    <TextBox x:Name="TwitchBox" Tag="Digite o nome do canal ex: devrogerinho" Margin="0,0,0,18" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <Image Source="pack://application:,,,/Assets/kick.png" Style="{StaticResource PlatformLogo}" />
+                        <TextBlock Text="Nome do canal da Kick" Style="{StaticResource Label}" Margin="0" />
+                    </StackPanel>
+                    <TextBox x:Name="KickBox" Tag="Digite o nome do canal ex: devrogerinho" Margin="0,0,0,18" />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <Image Source="pack://application:,,,/Assets/youtube.png" Style="{StaticResource PlatformLogo}" />
+                        <TextBlock Text="Nome do canal do YouTube" Style="{StaticResource Label}" Margin="0" />
+                    </StackPanel>
+                    <TextBox x:Name="YouTubeBox" Tag="Ex: @OCódigodoRogerinho" Margin="0,0,0,18" />
+
+                    <TextBlock Text="Mensagens e Alertas" Style="{StaticResource Section}" />
+
+                    <TextBlock x:Name="DurationLabel" Style="{StaticResource Label}" />
+                    <TextBox x:Name="DurationBox" MaxLength="5" />
+                    <TextBlock Text="0 = as mensagens ficam permanentes na tela" Style="{StaticResource Hint}" />
+
+                    <TextBlock Text="Som de alerta para novas mensagens" Style="{StaticResource Label}" Margin="0,14,0,6" />
+                    <DockPanel>
+                        <Button x:Name="TestButton" DockPanel.Dock="Right" Content="Testar" Margin="8,0,0,0"
+                                Style="{StaticResource SecondaryButton}" />
+                        <ComboBox x:Name="AlertBox" SelectedValuePath="Tag">
+                            <ComboBoxItem Content="Sem som" Tag="none" />
+                            <ComboBoxItem Content="Alerta 1" Tag="alert1" />
+                            <ComboBoxItem Content="Alerta 2" Tag="alert2" />
+                        </ComboBox>
+                    </DockPanel>
+
+                    <TextBlock Text="Configurações de Fonte" Style="{StaticResource Section}" Margin="0,22,0,12" />
+
+                    <TextBlock x:Name="FontSizeLabel" Style="{StaticResource Label}" />
+                    <Slider x:Name="FontSizeSlider" Minimum="10" Maximum="24" TickFrequency="1"
+                            IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" />
+                    <DockPanel>
+                        <TextBlock Text="24px" DockPanel.Dock="Right" Style="{StaticResource Hint}" />
+                        <TextBlock Text="10px" Style="{StaticResource Hint}" />
+                    </DockPanel>
+
+                    <TextBlock Text="Espessura da fonte" Style="{StaticResource Label}" Margin="0,14,0,6" />
+                    <ComboBox x:Name="FontWeightBox" SelectedValuePath="Tag">
+                        <ComboBoxItem Content="Leve (300)" Tag="300" />
+                        <ComboBoxItem Content="Normal (400)" Tag="400" />
+                        <ComboBoxItem Content="Médio (500)" Tag="500" />
+                        <ComboBoxItem Content="Semi-negrito (600)" Tag="600" />
+                        <ComboBoxItem Content="Negrito (700)" Tag="700" />
+                    </ComboBox>
+
+                    <TextBlock Text="Atalhos de teclado" Style="{StaticResource Section}" Margin="0,22,0,12" />
+
+                    <TextBlock Text="Ctrl + Alt + H" Style="{StaticResource Label}" Margin="0" />
+                    <TextBlock Text="Deixa o chat transparente. Aperte de novo para voltar ao normal."
+                               Style="{StaticResource Hint}" Margin="0,2,0,10" />
+                    <TextBlock Text="Ctrl + Alt + A" Style="{StaticResource Label}" Margin="0" />
+                    <TextBlock Text="Esconde o chat e silencia o alerta. Aperte de novo para o chat voltar, mostrando outra vez as mensagens pelo tempo de exibição configurado."
+                               Style="{StaticResource Hint}" Margin="0,2,0,0" />
+
+                    <TextBlock x:Name="VersionLabel" Style="{StaticResource Hint}" Margin="0,18,0,0" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</Window>
