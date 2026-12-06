@@ -17,13 +17,14 @@ public partial class OverlayWindow : Window
     private const int MaxMessages = 200;
     private const double ResizeEdge = 6;
 
-    private static readonly Brush NormalBackground = Frozen("#F20B0B0B");
     private static readonly Brush NormalBorder = Frozen("#CC3A3A3A");
     private static readonly Brush StripeBackground = Frozen("#0CFFFFFF");
 
     private readonly DispatcherTimer _expiration = new() { Interval = TimeSpan.FromSeconds(1) };
 
     private AppConfig _config;
+    private ChatFilter _filter;
+    private Brush _normalBackground = Brushes.Black;
     private IntPtr _handle;
     private DateTime _replayAt = DateTime.MinValue;
     private bool _transparent;
@@ -36,6 +37,7 @@ public partial class OverlayWindow : Window
     public OverlayWindow(AppConfig config)
     {
         _config = config;
+        _filter = new ChatFilter(config);
         InitializeComponent();
 
         SettingsButton.Click += (_, _) => SettingsRequested?.Invoke();
@@ -81,8 +83,11 @@ public partial class OverlayWindow : Window
         }
     }
 
-    public void AddMessage(ChatMessage message)
+    /// <returns>false se o filtro de bots e usuários escondeu a mensagem.</returns>
+    public bool AddMessage(ChatMessage message)
     {
+        if (_filter.Blocks(message)) return false;
+
         var view = new MessageView(message, _config) { Tag = _stripeNext };
         _stripeNext = !_stripeNext;
         Paint(view);
@@ -91,24 +96,38 @@ public partial class OverlayWindow : Window
         while (Messages.Children.Count > MaxMessages) Messages.Children.RemoveAt(0);
 
         ScrollToEndLater();
+        return true;
     }
 
     public void ApplyConfig(AppConfig config)
     {
-        EyeButton.ToolTip = $"Deixar transparente ({config.TransparentHotkey})";
-        _config = config;
+        SettingsButton.ToolTip = Loc.T("Overlay.Settings");
+        EyeButton.ToolTip = Loc.T("Overlay.Transparent", config.TransparentHotkey);
+        MinimizeButton.ToolTip = Loc.T("Overlay.MinimizeToTray");
+        UpdateMaximizeButton();
 
-        // Recria as linhas para a fonte nova valer também nas mensagens antigas
-        for (var i = 0; i < Messages.Children.Count; i++)
+        _config = config;
+        _filter = new ChatFilter(config);
+        _normalBackground = BackgroundBrush(config);
+        if (!_transparent) Frame.Background = _normalBackground;
+
+        // Recria as linhas para a fonte nova valer também nas mensagens antigas,
+        // e tira as de quem passou a ser ignorado
+        for (var i = Messages.Children.Count - 1; i >= 0; i--)
         {
             var old = (MessageView)Messages.Children[i];
+            if (_filter.Blocks(old.Message))
+            {
+                Messages.Children.RemoveAt(i);
+                continue;
+            }
+
             var view = new MessageView(old.Message, config) { Tag = old.Tag };
             Paint(view);
-            Messages.Children.RemoveAt(i);
-            Messages.Children.Insert(i, view);
+            Messages.Children[i] = view;
         }
 
-        _expiration.IsEnabled = config.MessageDuration > 0;
+        _expiration.IsEnabled = config.MessageDuration > 0 || config.SystemMessageDuration > 0;
         ApplyExpiration();
         ScrollToEndLater();
     }
@@ -118,7 +137,7 @@ public partial class OverlayWindow : Window
     {
         _transparent = !_transparent;
 
-        Frame.Background = _transparent ? Brushes.Transparent : NormalBackground;
+        Frame.Background = _transparent ? Brushes.Transparent : _normalBackground;
         Frame.BorderBrush = _transparent ? Brushes.Transparent : NormalBorder;
         Header.Opacity = _transparent ? 0 : 1;
         Scroller.VerticalScrollBarVisibility = _transparent ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
@@ -188,16 +207,17 @@ public partial class OverlayWindow : Window
     private void UpdateMaximizeButton()
     {
         MaximizeButton.Content = _beforeMaximize is null ? "" : "";
-        MaximizeButton.ToolTip = _beforeMaximize is null ? "Maximizar" : "Restaurar";
+        MaximizeButton.ToolTip = Loc.T(_beforeMaximize is null ? "Overlay.Maximize" : "Overlay.Restore");
     }
 
     private void ApplyExpiration()
     {
-        var duration = TimeSpan.FromSeconds(_config.MessageDuration);
         var now = DateTime.UtcNow;
 
         foreach (MessageView view in Messages.Children)
         {
+            var seconds = view.Message.IsSystem ? _config.SystemMessageDuration : _config.MessageDuration;
+            var duration = TimeSpan.FromSeconds(seconds);
             var since = view.Message.Timestamp > _replayAt ? view.Message.Timestamp : _replayAt;
             view.Visibility = duration == TimeSpan.Zero || now - since < duration
                 ? Visibility.Visible
@@ -297,6 +317,17 @@ public partial class OverlayWindow : Window
         }
 
         return false;
+    }
+
+    /// <summary>Cor e opacidade escolhidas nas configurações, como pincel do fundo da janela normal.</summary>
+    private static Brush BackgroundBrush(AppConfig config)
+    {
+        var color = (Color)ColorConverter.ConvertFromString(config.BackgroundColor);
+        color.A = (byte)Math.Round(config.BackgroundOpacity * 255 / 100.0);
+
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     private static Brush Frozen(string color)

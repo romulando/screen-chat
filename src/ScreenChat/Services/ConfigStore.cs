@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using ScreenChat.Chat;
 
 namespace ScreenChat.Services;
 
@@ -10,11 +11,37 @@ public sealed class AppConfig
     public string TwitchChannel { get; set; } = "";
     public string KickSlug { get; set; } = "";
     public string YouTubeChannel { get; set; } = "";
+    public string TikTokChannel { get; set; } = "";
+
+    /// <summary>"pt" ou "en".</summary>
+    public string Language { get; set; } = Loc.DetectDefault();
+
     public double FontSize { get; set; } = 16;
     public int FontWeight { get; set; } = 700;
 
-    /// <summary>Segundos que cada mensagem fica na tela; 0 = sempre visível.</summary>
+    /// <summary>Cor do fundo da janela normal, em "#RRGGBB".</summary>
+    public string BackgroundColor { get; set; } = DefaultBackground;
+
+    /// <summary>Opacidade do fundo, de 0 a 100.</summary>
+    public int BackgroundOpacity { get; set; } = 95;
+
+    /// <summary>Troca o logo da plataforma por um círculo na cor dela.</summary>
+    public bool PlatformColorDot { get; set; }
+
+    /// <summary>Segundos que cada mensagem dos espectadores fica na tela; 0 = sempre visível.</summary>
     public int MessageDuration { get; set; }
+
+    /// <summary>Segundos que cada aviso do app fica na tela; 0 = sempre visível.</summary>
+    public int SystemMessageDuration { get; set; }
+
+    public bool SevenTvEmotes { get; set; } = true;
+    public bool BetterTtvEmotes { get; set; } = true;
+
+    /// <summary>Nomes cujas mensagens não aparecem (bots).</summary>
+    public List<string> IgnoredBots { get; set; } = [.. BotList.Defaults];
+
+    /// <summary>Nomes de pessoas cujas mensagens não aparecem.</summary>
+    public List<string> IgnoredUsers { get; set; } = [];
 
     /// <summary>"none", "alert1" ou "alert2".</summary>
     public string AlertSound { get; set; } = "none";
@@ -22,13 +49,21 @@ public sealed class AppConfig
     /// <summary>Atalho do modo transparente, ex.: "Ctrl + Alt + H".</summary>
     public string TransparentHotkey { get; set; } = Hotkey.DefaultTransparent.ToString();
 
-    /// <summary>Atalho que esconde o chat e silencia o alerta.</summary>
+    /// <summary>Atalho do Modo Foco: esconde o chat e silencia o alerta.</summary>
     public string FocusHotkey { get; set; } = Hotkey.DefaultFocus.ToString();
 
     /// <summary>Em pixels da tela; null até a janela ser fechada pela primeira vez.</summary>
     public WindowBounds? Window { get; set; }
 
-    public AppConfig Clone() => (AppConfig)MemberwiseClone();
+    public const string DefaultBackground = "#0B0B0B";
+
+    public AppConfig Clone()
+    {
+        var copy = (AppConfig)MemberwiseClone();
+        copy.IgnoredBots = [.. IgnoredBots];
+        copy.IgnoredUsers = [.. IgnoredUsers];
+        return copy;
+    }
 }
 
 public sealed class ConfigStore(string? directory = null)
@@ -69,6 +104,15 @@ public sealed class ConfigStore(string? directory = null)
         config.TwitchChannel ??= "";
         config.KickSlug ??= "";
         config.YouTubeChannel ??= "";
+        config.TikTokChannel ??= "";
+        config.Language = Loc.Normalize(config.Language);
+        config.BackgroundColor = ColorText.TryNormalize(config.BackgroundColor, out var background)
+            ? background
+            : AppConfig.DefaultBackground;
+        config.BackgroundOpacity = Math.Clamp(config.BackgroundOpacity, 0, 100);
+        config.SystemMessageDuration = Math.Max(0, config.SystemMessageDuration);
+        config.IgnoredBots = ChatFilter.NormalizeNames(config.IgnoredBots ?? [.. BotList.Defaults]);
+        config.IgnoredUsers = ChatFilter.NormalizeNames(config.IgnoredUsers ?? []);
         config.AlertSound ??= "none";
         config.FontSize = Math.Clamp(config.FontSize, 10, 24);
         config.FontWeight = Math.Clamp(config.FontWeight, 300, 700);

@@ -15,9 +15,9 @@ public static class TwitchClient
         if (channel.Length == 0) return;
 
         void Status(string color, string text) =>
-            emit(ChatMessage.System(ChatPlatform.Twitch, "CONEXÃO", color, text));
+            emit(ChatMessage.System(ChatPlatform.Twitch, Loc.T("Status.Connection"), color, text));
 
-        Status("#3DDC63", "...CONECTANDO");
+        Status("#3DDC63", Loc.T("Status.TwitchConnecting"));
 
         var connectedBefore = false;
         var warnedFailure = false;
@@ -41,7 +41,7 @@ public static class TwitchClient
                 _ = Task.Delay(JoinTimeout, connection.Token).ContinueWith(
                     _ =>
                     {
-                        if (!Volatile.Read(ref joined)) Status("#FF4D4D", $"O canal {channel} não foi encontrado");
+                        if (!Volatile.Read(ref joined)) Status("#FF4D4D", Loc.T("Status.NotFound", channel));
                     },
                     CancellationToken.None,
                     TaskContinuationOptions.OnlyOnRanToCompletion,
@@ -64,15 +64,14 @@ public static class TwitchClient
                                 warnedFailure = false;
                                 if (connectedBefore)
                                 {
-                                    Status("#3DDC63", $"Reconectado ao chat de \"{channel}\"");
+                                    Status("#3DDC63", Loc.T("Status.Reconnected", channel));
                                     break;
                                 }
 
                                 connectedBefore = true;
-                                Status("#3DDC63",
-                                    $"Conectado ao chat de \"{channel}\" Esconder/aparecer a janela com {HotkeyLabels.Transparent}");
-                                emit(ChatMessage.System(ChatPlatform.Twitch, "AJUDA", "#FFA500",
-                                    $"para esconder a janela (Esconder / aparecer) use \"{HotkeyLabels.Transparent}\""));
+                                Status("#3DDC63", Loc.T("Status.TwitchConnected", channel, HotkeyLabels.Transparent));
+                                emit(ChatMessage.System(ChatPlatform.Twitch, Loc.T("Status.Help"), "#FFA500",
+                                    Loc.T("Status.HelpText", HotkeyLabels.Transparent)));
                                 break;
 
                             case "RECONNECT":
@@ -104,7 +103,7 @@ public static class TwitchClient
             if (!warnedFailure)
             {
                 warnedFailure = true;
-                Status("#FF4D4D", "Conexão com a Twitch perdida. Reconectando...");
+                Status("#FF4D4D", Loc.T("Status.TwitchLost"));
             }
 
             try { await Task.Delay(RetryDelay, ct); }

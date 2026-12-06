@@ -4,6 +4,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 using Emoji.Wpf;
 using ScreenChat.Chat;
 using ScreenChat.Services;
@@ -19,7 +20,17 @@ internal sealed class MessageView : Border
     {
         [ChatPlatform.Twitch] = Logo("twitch.png"),
         [ChatPlatform.Kick] = Logo("kick.png"),
-        [ChatPlatform.YouTube] = Logo("youtube.png")
+        [ChatPlatform.YouTube] = Logo("youtube.png"),
+        [ChatPlatform.TikTok] = Logo("tiktok.png")
+    };
+
+    // Cores das marcas, para o círculo que substitui o logo
+    private static readonly Dictionary<ChatPlatform, Brush> Dots = new()
+    {
+        [ChatPlatform.Twitch] = Frozen("#9146FF"),
+        [ChatPlatform.Kick] = Frozen("#53FC18"),
+        [ChatPlatform.YouTube] = Frozen("#FF0000"),
+        [ChatPlatform.TikTok] = Frozen("#FE2C55")
     };
 
     public ChatMessage Message { get; }
@@ -47,22 +58,28 @@ internal sealed class MessageView : Border
                     AddText(outline.Inlines, plain.Text, config.FontSize);
                     break;
                 case EmotePart emote:
-                    var (picture, space) = EmoteImage.Create(emote, message.Platform == ChatPlatform.Twitch ? 30 : 24);
+                    var (picture, space) = EmoteImage.Create(
+                        emote, emote.ThirdParty || message.Platform == ChatPlatform.Twitch ? 30 : 24);
                     text.Inlines.Add(picture);
                     outline.Inlines.Add(space);
                     break;
             }
         }
 
-        var logo = new Image
+        var margin = new Thickness(0, Math.Max(0, (config.FontSize * 1.33 - 16) / 2), 8, 0);
+        FrameworkElement logo;
+        if (config.PlatformColorDot)
         {
-            Source = Logos[message.Platform],
-            Width = 16,
-            Height = 16,
-            Margin = new Thickness(0, Math.Max(0, (config.FontSize * 1.33 - 16) / 2), 8, 0),
-            VerticalAlignment = VerticalAlignment.Top
-        };
-        RenderOptions.SetBitmapScalingMode(logo, BitmapScalingMode.HighQuality);
+            logo = new Ellipse { Width = 16, Height = 16, Fill = Dots[message.Platform] };
+        }
+        else
+        {
+            logo = new Image { Source = Logos[message.Platform], Width = 16, Height = 16 };
+            RenderOptions.SetBitmapScalingMode(logo, BitmapScalingMode.HighQuality);
+        }
+
+        logo.Margin = margin;
+        logo.VerticalAlignment = VerticalAlignment.Top;
         DockPanel.SetDock(logo, Dock.Left);
 
         var row = new DockPanel();
@@ -128,6 +145,13 @@ internal sealed class MessageView : Border
         {
             return Brushes.White;
         }
+    }
+
+    private static Brush Frozen(string color)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+        brush.Freeze();
+        return brush;
     }
 
     private static BitmapImage Logo(string file)

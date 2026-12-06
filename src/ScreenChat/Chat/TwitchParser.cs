@@ -57,7 +57,7 @@ public static class TwitchParser
         return new IrcLine(tags, prefix, command, words);
     }
 
-    /// <summary>Converte um PRIVMSG em mensagem; null para bots e comandos ("!...").</summary>
+    /// <summary>Converte um PRIVMSG em mensagem; null para comandos ("!...").</summary>
     public static ChatMessage? ToMessage(IrcLine line)
     {
         if (line.Command != "PRIVMSG" || line.Parameters.Count < 2) return null;
@@ -68,16 +68,21 @@ public static class TwitchParser
         if (text.StartsWith("\u0001ACTION ", StringComparison.Ordinal))
             text = text["\u0001ACTION ".Length..].TrimEnd('\u0001');
 
+        var login = line.Prefix.Split('!')[0];
         var author = line.Tags.GetValueOrDefault("display-name");
-        if (string.IsNullOrEmpty(author)) author = line.Prefix.Split('!')[0];
+        if (string.IsNullOrEmpty(author)) author = login;
 
-        if (BotList.Contains(author) || text.StartsWith('!')) return null;
+        if (text.StartsWith('!')) return null;
 
         var color = line.Tags.GetValueOrDefault("color");
         if (string.IsNullOrEmpty(color)) color = DefaultColor;
 
         return new ChatMessage(
-            ChatPlatform.Twitch, author, color, SplitEmotes(text, line.Tags.GetValueOrDefault("emotes")));
+            ChatPlatform.Twitch, author, color, SplitEmotes(text, line.Tags.GetValueOrDefault("emotes")))
+        {
+            RoomId = line.Tags.GetValueOrDefault("room-id"),
+            Login = login
+        };
     }
 
     /// <summary>Formato da tag: "25:0-4,12-16/1902:6-10", com posições em caracteres Unicode.</summary>

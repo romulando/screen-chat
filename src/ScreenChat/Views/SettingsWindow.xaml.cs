@@ -2,13 +2,19 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using ScreenChat.Chat;
 using ScreenChat.Services;
+using Forms = System.Windows.Forms;
 
 namespace ScreenChat.Views;
 
 public partial class SettingsWindow : Window
 {
+    private const int DefaultTimedSeconds = 15;
+
     private readonly AlertPlayer _preview = new();
 
     /// <param name="captureHotkey">true enquanto um campo de atalho está em foco.</param>
@@ -16,8 +22,147 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
 
+        SetUpNavigation();
+        SetUpHotkeys(config, captureHotkey);
+
+        // Geral
+        foreach (var (code, name) in Loc.Languages)
+            LanguageBox.Items.Add(new ComboBoxItem { Content = name, Tag = code });
+        LanguageBox.SelectedValue = Loc.Normalize(config.Language);
+
+        AlertBox.SelectionChanged += (_, _) => TestButton.IsEnabled = SelectedAlert != "none";
+        AlertBox.SelectedValue = config.AlertSound;
+        if (AlertBox.SelectedIndex < 0) AlertBox.SelectedIndex = 0;
+        TestButton.IsEnabled = SelectedAlert != "none";
+        TestButton.Click += (_, _) => _preview.Play(SelectedAlert);
+
+        SetUpDuration(ViewersAlwaysSwitch, ViewersSecondsBox, ViewersTimedRow, config.MessageDuration);
+        SetUpDuration(SystemAlwaysSwitch, SystemSecondsBox, SystemTimedRow, config.SystemMessageDuration);
+
+        SevenTvSwitch.IsChecked = config.SevenTvEmotes;
+        BetterTtvSwitch.IsChecked = config.BetterTtvEmotes;
+
+        // Canais
+        TwitchBox.Text = config.TwitchChannel;
+        KickBox.Text = config.KickSlug;
+        YouTubeBox.Text = config.YouTubeChannel;
+        TikTokBox.Text = config.TikTokChannel;
+
+        // Aparência
+        FontSizeSlider.ValueChanged += (_, _) => FontSizeLabel.Text = Loc.T("Font.Size", FontSizeSlider.Value);
+        FontSizeSlider.Value = config.FontSize;
+        FontSizeLabel.Text = Loc.T("Font.Size", FontSizeSlider.Value);
+
+        FontWeightBox.SelectedValue = config.FontWeight.ToString();
+        if (FontWeightBox.SelectedIndex < 0) FontWeightBox.SelectedValue = "400";
+
+        ColorBox.TextChanged += (_, _) => UpdateSwatch();
+        ColorBox.Text = config.BackgroundColor;
+        ColorSwatch.Click += (_, _) => PickColor();
+
+        OpacitySlider.ValueChanged += (_, _) => OpacityLabel.Text = Loc.T("Background.Opacity", OpacitySlider.Value);
+        OpacitySlider.Value = config.BackgroundOpacity;
+        OpacityLabel.Text = Loc.T("Background.Opacity", OpacitySlider.Value);
+
+        DotSwitch.IsChecked = config.PlatformColorDot;
+
+        // Filtros
+        BotsInput.Tags = config.IgnoredBots;
+        UsersInput.Tags = config.IgnoredUsers;
+        ResetBotsButton.Click += (_, _) => BotsInput.Tags = BotList.Defaults;
+
+        VersionLabel.Text = Loc.T("Version", Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "");
+
+        Header.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.ButtonState == MouseButtonState.Pressed) DragMove();
+        };
+        MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
+        CloseWindowButton.Click += (_, _) => Close();
+        CancelButton.Click += (_, _) => Close();
+
+        SaveButton.Click += (_, _) =>
+        {
+            if (TransparentHotkeyBox.Text == FocusHotkeyBox.Text)
+            {
+                NavHotkeys.IsChecked = true;
+                MessageBox.Show(this, Loc.T("Hotkeys.Different"), "Screen Chat",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            config.Language = LanguageBox.SelectedValue as string ?? Loc.Language;
+            config.AlertSound = SelectedAlert;
+            config.MessageDuration = Duration(ViewersAlwaysSwitch, ViewersSecondsBox);
+            config.SystemMessageDuration = Duration(SystemAlwaysSwitch, SystemSecondsBox);
+            config.SevenTvEmotes = SevenTvSwitch.IsChecked == true;
+            config.BetterTtvEmotes = BetterTtvSwitch.IsChecked == true;
+
+            config.TwitchChannel = TwitchBox.Text.Trim();
+            config.KickSlug = KickBox.Text.Trim();
+            config.YouTubeChannel = YouTubeBox.Text.Trim();
+            config.TikTokChannel = TikTokBox.Text.Trim();
+
+            config.FontSize = FontSizeSlider.Value;
+            config.FontWeight = int.Parse((string)FontWeightBox.SelectedValue);
+            // Cor digitada inválida: mantém a que estava
+            if (ColorText.TryNormalize(ColorBox.Text, out var color)) config.BackgroundColor = color;
+            config.BackgroundOpacity = (int)OpacitySlider.Value;
+            config.PlatformColorDot = DotSwitch.IsChecked == true;
+
+            config.IgnoredBots = [.. BotsInput.Tags];
+            config.IgnoredUsers = [.. UsersInput.Tags];
+
+            config.TransparentHotkey = TransparentHotkeyBox.Text;
+            config.FocusHotkey = FocusHotkeyBox.Text;
+
+            try
+            {
+                save(config);
+                Close();
+            }
+            catch (Exception error)
+            {
+                Trace.TraceError(error.ToString());
+                MessageBox.Show(this, Loc.T("Error.Save", error.Message), "Screen Chat",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        };
+
+        Closed += (_, _) =>
+        {
+            captureHotkey(false);
+            _preview.Stop();
+        };
+    }
+
+    private void SetUpNavigation()
+    {
+        var pages = new (RadioButton Item, FrameworkElement Panel)[]
+        {
+            (NavGeneral, GeneralPanel),
+            (NavChannels, ChannelsPanel),
+            (NavAppearance, AppearancePanel),
+            (NavFilters, FiltersPanel),
+            (NavHotkeys, HotkeysPanel)
+        };
+
+        foreach (var (item, panel) in pages)
+        {
+            item.Checked += (_, _) =>
+            {
+                foreach (var (_, other) in pages) other.Visibility = Visibility.Collapsed;
+                panel.Visibility = Visibility.Visible;
+                Scroller.ScrollToTop();
+            };
+        }
+    }
+
+    private void SetUpHotkeys(AppConfig config, Action<bool> captureHotkey)
+    {
         TransparentHotkeyBox.Text = config.TransparentHotkey;
         FocusHotkeyBox.Text = config.FocusHotkey;
+
         // Os atalhos globais só ficam soltos com esta janela ativa e o cursor num campo de atalho;
         // trocar para o jogo ou fechar a janela os devolve
         void UpdateCapture() => captureHotkey(
@@ -38,76 +183,62 @@ public partial class SettingsWindow : Window
             TransparentHotkeyBox.Text = Hotkey.DefaultTransparent.ToString();
             FocusHotkeyBox.Text = Hotkey.DefaultFocus.ToString();
         };
+    }
 
-        TwitchBox.Text = config.TwitchChannel;
-        KickBox.Text = config.KickSlug;
-        YouTubeBox.Text = config.YouTubeChannel;
-
-        DurationBox.TextChanged += (_, _) => UpdateDurationLabel();
-        DurationBox.PreviewTextInput += (_, e) => e.Handled = !e.Text.All(char.IsAsciiDigit);
-        DurationBox.Text = config.MessageDuration.ToString();
-        UpdateDurationLabel();
-
-        AlertBox.SelectionChanged += (_, _) => TestButton.IsEnabled = SelectedAlert != "none";
-        AlertBox.SelectedValue = config.AlertSound;
-        if (AlertBox.SelectedIndex < 0) AlertBox.SelectedIndex = 0;
-        TestButton.IsEnabled = SelectedAlert != "none";
-        TestButton.Click += (_, _) => _preview.Play(SelectedAlert);
-
-        FontSizeSlider.ValueChanged += (_, _) => FontSizeLabel.Text = $"Tamanho da fonte: {FontSizeSlider.Value}px";
-        FontSizeSlider.Value = config.FontSize;
-        FontSizeLabel.Text = $"Tamanho da fonte: {FontSizeSlider.Value}px";
-
-        FontWeightBox.SelectedValue = config.FontWeight.ToString();
-        if (FontWeightBox.SelectedIndex < 0) FontWeightBox.SelectedValue = "400";
-
-        VersionLabel.Text = $"Versão {Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)}";
-
-        Header.MouseLeftButtonDown += (_, e) =>
+    /// <summary>"Sempre visível" ligado esconde o campo de segundos; 0 na configuração é sempre visível.</summary>
+    private static void SetUpDuration(ToggleButton always, TextBox seconds, FrameworkElement timedRow, int value)
+    {
+        seconds.PreviewTextInput += (_, e) => e.Handled = !e.Text.All(char.IsAsciiDigit);
+        DataObject.AddPastingHandler(seconds, (_, e) =>
         {
-            if (e.ButtonState == MouseButtonState.Pressed) DragMove();
-        };
-        MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
-        CloseWindowButton.Click += (_, _) => Close();
-        CancelButton.Click += (_, _) => Close();
+            if (e.DataObject.GetData(typeof(string)) is not string text || !text.All(char.IsAsciiDigit))
+                e.CancelCommand();
+        });
 
-        SaveButton.Click += (_, _) =>
+        always.Checked += (_, _) => timedRow.Visibility = Visibility.Collapsed;
+        always.Unchecked += (_, _) =>
         {
-            if (TransparentHotkeyBox.Text == FocusHotkeyBox.Text)
-            {
-                MessageBox.Show(this, "Os dois atalhos precisam ser diferentes.", "Screen Chat",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            config.TransparentHotkey = TransparentHotkeyBox.Text;
-            config.FocusHotkey = FocusHotkeyBox.Text;
-            config.TwitchChannel = TwitchBox.Text.Trim();
-            config.KickSlug = KickBox.Text.Trim();
-            config.YouTubeChannel = YouTubeBox.Text.Trim();
-            config.MessageDuration = Duration;
-            config.AlertSound = SelectedAlert;
-            config.FontSize = FontSizeSlider.Value;
-            config.FontWeight = int.Parse((string)FontWeightBox.SelectedValue);
-
-            try
-            {
-                save(config);
-                Close();
-            }
-            catch (Exception error)
-            {
-                Trace.TraceError(error.ToString());
-                MessageBox.Show(this, $"Erro ao salvar configurações: {error.Message}", "Screen Chat",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            timedRow.Visibility = Visibility.Visible;
+            if (!int.TryParse(seconds.Text, out var current) || current <= 0)
+                seconds.Text = DefaultTimedSeconds.ToString();
         };
 
-        Closed += (_, _) =>
+        seconds.Text = value > 0 ? value.ToString() : DefaultTimedSeconds.ToString();
+        always.IsChecked = value <= 0;
+        timedRow.Visibility = value <= 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static int Duration(ToggleButton always, TextBox seconds) =>
+        always.IsChecked == true ? 0
+        : int.TryParse(seconds.Text, out var value) && value > 0 ? value
+        : DefaultTimedSeconds;
+
+    private void UpdateSwatch()
+    {
+        if (!ColorText.TryNormalize(ColorBox.Text, out var color)) return;
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+        brush.Freeze();
+        ColorSwatch.Background = brush;
+    }
+
+    private void PickColor()
+    {
+        using var dialog = new Forms.ColorDialog { FullOpen = true, AnyColor = true };
+        if (ColorText.TryNormalize(ColorBox.Text, out var current))
+            dialog.Color = System.Drawing.ColorTranslator.FromHtml(current);
+
+        // A janela das configurações fica no topo; sem dono, a caixa de cor nasceria atrás dela
+        var owner = new Forms.NativeWindow();
+        owner.AssignHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle);
+        try
         {
-            captureHotkey(false);
-            _preview.Stop();
-        };
+            if (dialog.ShowDialog(owner) == Forms.DialogResult.OK)
+                ColorBox.Text = $"#{dialog.Color.R:X2}{dialog.Color.G:X2}{dialog.Color.B:X2}";
+        }
+        finally
+        {
+            owner.ReleaseHandle();
+        }
     }
 
     private static void CaptureKeys(object sender, KeyEventArgs e)
@@ -130,10 +261,4 @@ public partial class SettingsWindow : Window
     }
 
     private string SelectedAlert => AlertBox.SelectedValue as string ?? "none";
-
-    private int Duration => int.TryParse(DurationBox.Text, out var seconds) ? Math.Max(0, seconds) : 0;
-
-    private void UpdateDurationLabel() =>
-        DurationLabel.Text = "Tempo de exibição das mensagens: " +
-                             (Duration == 0 ? "Sempre visível" : $"{Duration} segundos");
 }

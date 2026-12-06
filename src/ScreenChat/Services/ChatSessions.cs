@@ -14,6 +14,7 @@ public sealed class ChatSessions(Action<ChatMessage> emit) : IDisposable
         Update(ChatPlatform.Twitch, config.TwitchChannel, TwitchClient.RunAsync, restart: false);
         Update(ChatPlatform.Kick, config.KickSlug, KickClient.RunAsync, restart: false);
         Update(ChatPlatform.YouTube, config.YouTubeChannel, YouTubeClient.RunAsync, restartYouTube);
+        Update(ChatPlatform.TikTok, config.TikTokChannel, TikTokClient.RunAsync, restart: false);
     }
 
     private void Update(

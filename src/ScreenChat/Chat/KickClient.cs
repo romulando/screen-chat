@@ -1,3 +1,4 @@
+using ScreenChat.Services;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
@@ -25,7 +26,7 @@ public static class KickClient
         void Status(string text) =>
             emit(ChatMessage.System(ChatPlatform.Kick, "Kick-connect", "#52FB17", text));
 
-        Status($"Conectando com o canal \"{slug}\"...");
+        Status(Loc.T("Status.Connecting", slug));
 
         long? chatroomId = null;
         var warnedFailure = false;
@@ -39,7 +40,7 @@ public static class KickClient
 
                 if (chatroomId is null)
                 {
-                    if (!warnedFailure) Status($"Canal \"{slug}\" não encontrado na Kick");
+                    if (!warnedFailure) Status(Loc.T("Status.KickNotFound", slug));
                     warnedFailure = true;
                     delay = RetryDelay;
                 }
@@ -48,7 +49,7 @@ public static class KickClient
                     await ListenAsync(chatroomId.Value, emit, () =>
                     {
                         warnedFailure = false;
-                        Status($"Conectado ao chat do canal \"{slug}\"");
+                        Status(Loc.T("Status.Connected", slug));
                     }, ct);
                 }
             }
@@ -59,7 +60,7 @@ public static class KickClient
             catch (Exception error)
             {
                 Trace.TraceWarning($"Kick: {error.Message}");
-                if (!warnedFailure) Status($"Sem conexão com a Kick (\"{slug}\"). Tentando novamente...");
+                if (!warnedFailure) Status(Loc.T("Status.KickRetry", slug));
                 warnedFailure = true;
             }
 

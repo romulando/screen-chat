@@ -1,7 +1,9 @@
 <Window x:Class="ScreenChat.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Configurações - Screen Chat"
+        xmlns:l="clr-namespace:ScreenChat.Services"
+        xmlns:v="clr-namespace:ScreenChat.Views"
+        Title="{l:T Settings.Title}"
         Icon="pack://application:,,,/Assets/icon.ico"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -12,28 +14,50 @@
         UseLayoutRounding="True"
         FontFamily="Segoe UI"
         FontSize="13"
-        Width="400" Height="580">
+        Width="720" Height="620">
     <Window.Resources>
         <Style x:Key="Label" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Foreground}" />
             <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style x:Key="Section" TargetType="TextBlock" BasedOn="{StaticResource Label}">
-            <Setter Property="FontSize" Value="16" />
-            <Setter Property="Margin" Value="0,8,0,12" />
+        <Style x:Key="Title" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Foreground}" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="FontSize" Value="18" />
+        </Style>
+        <Style x:Key="Intro" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,18" />
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource Muted}" />
             <Setter Property="FontSize" Value="11.5" />
             <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+        </Style>
+        <!-- Linha de título de um campo: ícone, texto e o "?" -->
+        <Style x:Key="FieldHeader" TargetType="StackPanel">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Margin" Value="0,0,0,10" />
         </Style>
         <Style x:Key="PlatformLogo" TargetType="Image">
             <Setter Property="Width" Value="18" />
             <Setter Property="Height" Value="18" />
-            <Setter Property="Margin" Value="0,0,8,0" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
+        </Style>
+        <Style x:Key="Panel" TargetType="StackPanel">
+            <Setter Property="Margin" Value="28,22,28,20" />
+            <Setter Property="Visibility" Value="Collapsed" />
+        </Style>
+        <Style x:Key="SecondsBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="70" />
+            <Setter Property="MaxLength" Value="5" />
+            <Setter Property="Margin" Value="8,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
         </Style>
     </Window.Resources>
 
@@ -43,102 +67,345 @@
                     BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
                 <DockPanel>
                     <Button x:Name="CloseWindowButton" DockPanel.Dock="Right" Style="{StaticResource CloseButton}"
-                            Content="&#xE8BB;" ToolTip="Fechar" />
+                            Content="&#xE8BB;" ToolTip="{l:T Tooltip.Close}" />
                     <Button x:Name="MinimizeButton" DockPanel.Dock="Right" Style="{StaticResource HeaderButton}"
-                            Content="&#xE921;" ToolTip="Minimizar" />
-                    <Image Source="pack://application:,,,/Assets/logo.png" Style="{StaticResource PlatformLogo}"
-                           Margin="12,0,8,0" />
+                            Content="&#xE921;" ToolTip="{l:T Tooltip.Minimize}" />
+                    <Image Source="pack://application:,,,/Assets/logo.png" Width="18" Height="18"
+                           RenderOptions.BitmapScalingMode="HighQuality" Margin="12,0,8,0" />
                     <TextBlock Text="Screen Chat" Foreground="{StaticResource Foreground}" FontWeight="SemiBold"
                                VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+
+            <!-- Menu lateral -->
+            <Border DockPanel.Dock="Left" Width="180" Background="#070707"
+                    BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0" CornerRadius="0,0,0,8">
+                <DockPanel Margin="8,10,8,10">
+                    <TextBlock x:Name="VersionLabel" DockPanel.Dock="Bottom" Foreground="#6E6E6E" FontSize="11"
+                               Margin="12,0,0,2" />
+                    <StackPanel>
+                        <RadioButton x:Name="NavGeneral" Style="{StaticResource NavItem}" Tag="&#xE774;"
+                                     Content="{l:T Nav.General}" IsChecked="True" />
+                        <RadioButton x:Name="NavChannels" Style="{StaticResource NavItem}" Tag="&#xE701;"
+                                     Content="{l:T Nav.Channels}" />
+                        <RadioButton x:Name="NavAppearance" Style="{StaticResource NavItem}" Tag="&#xE790;"
+                                     Content="{l:T Nav.Appearance}" />
+                        <RadioButton x:Name="NavFilters" Style="{StaticResource NavItem}" Tag="&#xE71C;"
+                                     Content="{l:T Nav.Filters}" />
+                        <RadioButton x:Name="NavHotkeys" Style="{StaticResource NavItem}" Tag="&#xE765;"
+                                     Content="{l:T Nav.Hotkeys}" />
+                    </StackPanel>
                 </DockPanel>
             </Border>
 
             <!-- Ações fixas no rodapé, sempre visíveis -->
             <Border DockPanel.Dock="Bottom" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="24,12">
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button x:Name="CancelButton" Style="{StaticResource SecondaryButton}" Content="Cancelar"
+                    <Button x:Name="CancelButton" Style="{StaticResource SecondaryButton}" Content="{l:T Button.Cancel}"
                             IsCancel="True" Margin="0,0,8,0" />
-                    <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Content="Salvar" IsDefault="True" />
+                    <Button x:Name="SaveButton" Style="{StaticResource PrimaryButton}" Content="{l:T Button.Save}"
+                            IsDefault="True" />
                 </StackPanel>
             </Border>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="24,20,24,16">
+            <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+                <Grid>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                        <Image Source="pack://application:,,,/Assets/twitch.png" Style="{StaticResource PlatformLogo}" />
-                        <TextBlock Text="Nome do canal da Twitch" Style="{StaticResource Label}" Margin="0" />
+                    <!-- Geral -->
+                    <StackPanel x:Name="GeneralPanel" Style="{StaticResource Panel}" Visibility="Visible">
+                        <TextBlock Text="{l:T General.Title}" Style="{StaticResource Title}" />
+                        <TextBlock Text="{l:T General.Intro}" Style="{StaticResource Intro}" />
+
+                        <StackPanel Style="{StaticResource FieldHeader}">
+                            <Border Style="{StaticResource IconBox}">
+                                <TextBlock Text="&#xF2B7;" Style="{StaticResource IconGlyph}" />
+                            </Border>
+                            <TextBlock Text="{l:T Language.Label}" Style="{StaticResource Label}" />
+                            <v:HelpMark Tip="{l:T Language.Help}" />
+                        </StackPanel>
+                        <ComboBox x:Name="LanguageBox" SelectedValuePath="Tag" Margin="0,0,0,20" />
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <TextBlock Text="&#xE767;" Style="{StaticResource IconGlyph}" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Alert.Label}" Style="{StaticResource Label}" />
+                                </StackPanel>
+                                <DockPanel>
+                                    <Button x:Name="TestButton" DockPanel.Dock="Right" Content="{l:T Button.Test}"
+                                            Margin="8,0,0,0" Style="{StaticResource SecondaryButton}" />
+                                    <ComboBox x:Name="AlertBox" SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="{l:T Alert.None}" Tag="none" />
+                                        <ComboBoxItem Content="{l:T Alert.One}" Tag="alert1" />
+                                        <ComboBoxItem Content="{l:T Alert.Two}" Tag="alert2" />
+                                    </ComboBox>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <TextBlock Text="&#xE8BD;" Style="{StaticResource IconGlyph}" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Visibility.Viewers}" Style="{StaticResource Label}" />
+                                    <v:HelpMark Tip="{l:T Visibility.ViewersHelp}" />
+                                </StackPanel>
+                                <ToggleButton x:Name="ViewersAlwaysSwitch" Style="{StaticResource Switch}"
+                                              Content="{l:T Visibility.Always}" HorizontalAlignment="Left" />
+                                <StackPanel x:Name="ViewersTimedRow" Orientation="Horizontal" Margin="0,10,0,0">
+                                    <TextBlock Text="{l:T Visibility.HideAfter}" Foreground="{StaticResource Muted}"
+                                               VerticalAlignment="Center" />
+                                    <TextBox x:Name="ViewersSecondsBox" Style="{StaticResource SecondsBox}" />
+                                    <TextBlock Text="{l:T Visibility.Seconds}" Foreground="{StaticResource Muted}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <TextBlock Text="&#xE946;" Style="{StaticResource IconGlyph}" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Visibility.System}" Style="{StaticResource Label}" />
+                                    <v:HelpMark Tip="{l:T Visibility.SystemHelp}" />
+                                </StackPanel>
+                                <ToggleButton x:Name="SystemAlwaysSwitch" Style="{StaticResource Switch}"
+                                              Content="{l:T Visibility.Always}" HorizontalAlignment="Left" />
+                                <StackPanel x:Name="SystemTimedRow" Orientation="Horizontal" Margin="0,10,0,0">
+                                    <TextBlock Text="{l:T Visibility.HideAfter}" Foreground="{StaticResource Muted}"
+                                               VerticalAlignment="Center" />
+                                    <TextBox x:Name="SystemSecondsBox" Style="{StaticResource SecondsBox}" />
+                                    <TextBlock Text="{l:T Visibility.Seconds}" Foreground="{StaticResource Muted}"
+                                               VerticalAlignment="Center" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="0">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <TextBlock Text="&#xE76E;" Style="{StaticResource IconGlyph}" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Emotes.Title}" Style="{StaticResource Label}" />
+                                    <v:HelpMark Tip="{l:T Emotes.Help}" />
+                                </StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <ToggleButton x:Name="SevenTvSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" />
+                                    <TextBlock Text="{l:T Emotes.SevenTv}" Foreground="{StaticResource Foreground}"
+                                               VerticalAlignment="Center" />
+                                </DockPanel>
+                                <DockPanel>
+                                    <ToggleButton x:Name="BetterTtvSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" />
+                                    <TextBlock Text="{l:T Emotes.BetterTtv}" Foreground="{StaticResource Foreground}"
+                                               VerticalAlignment="Center" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                    <TextBox x:Name="TwitchBox" Tag="Digite o nome do canal ex: devrogerinho" Margin="0,0,0,18" />
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                        <Image Source="pack://application:,,,/Assets/kick.png" Style="{StaticResource PlatformLogo}" />
-                        <TextBlock Text="Nome do canal da Kick" Style="{StaticResource Label}" Margin="0" />
+                    <!-- Canais -->
+                    <StackPanel x:Name="ChannelsPanel" Style="{StaticResource Panel}">
+                        <TextBlock Text="{l:T Channels.Title}" Style="{StaticResource Title}" />
+                        <TextBlock Text="{l:T Channels.Intro}" Style="{StaticResource Intro}" />
+
+                        <StackPanel Style="{StaticResource FieldHeader}">
+                            <Border Style="{StaticResource IconBox}">
+                                <Image Source="pack://application:,,,/Assets/twitch.png" Style="{StaticResource PlatformLogo}" />
+                            </Border>
+                            <TextBlock Text="{l:T Channels.Twitch}" Style="{StaticResource Label}" />
+                            <v:HelpMark Tip="{l:T Channels.TwitchHelp}" />
+                        </StackPanel>
+                        <TextBox x:Name="TwitchBox" Tag="{l:T Channels.TwitchPlaceholder}" Margin="0,0,0,20" />
+
+                        <StackPanel Style="{StaticResource FieldHeader}">
+                            <Border Style="{StaticResource IconBox}">
+                                <Image Source="pack://application:,,,/Assets/kick.png" Style="{StaticResource PlatformLogo}" />
+                            </Border>
+                            <TextBlock Text="{l:T Channels.Kick}" Style="{StaticResource Label}" />
+                            <v:HelpMark Tip="{l:T Channels.KickHelp}" />
+                        </StackPanel>
+                        <TextBox x:Name="KickBox" Tag="{l:T Channels.TwitchPlaceholder}" Margin="0,0,0,20" />
+
+                        <StackPanel Style="{StaticResource FieldHeader}">
+                            <Border Style="{StaticResource IconBox}">
+                                <Image Source="pack://application:,,,/Assets/youtube.png" Style="{StaticResource PlatformLogo}" />
+                            </Border>
+                            <TextBlock Text="{l:T Channels.YouTube}" Style="{StaticResource Label}" />
+                            <v:HelpMark Tip="{l:T Channels.YouTubeHelp}" />
+                        </StackPanel>
+                        <TextBox x:Name="YouTubeBox" Tag="{l:T Channels.YouTubePlaceholder}" Margin="0,0,0,20" />
+
+                        <StackPanel Style="{StaticResource FieldHeader}">
+                            <Border Style="{StaticResource IconBox}">
+                                <Image Source="pack://application:,,,/Assets/tiktok.png" Style="{StaticResource PlatformLogo}" />
+                            </Border>
+                            <TextBlock Text="{l:T Channels.TikTok}" Style="{StaticResource Label}" />
+                            <v:HelpMark Tip="{l:T Channels.TikTokHelp}" />
+                        </StackPanel>
+                        <TextBox x:Name="TikTokBox" Tag="{l:T Channels.TikTokPlaceholder}" />
                     </StackPanel>
-                    <TextBox x:Name="KickBox" Tag="Digite o nome do canal ex: devrogerinho" Margin="0,0,0,18" />
 
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                        <Image Source="pack://application:,,,/Assets/youtube.png" Style="{StaticResource PlatformLogo}" />
-                        <TextBlock Text="Nome do canal do YouTube" Style="{StaticResource Label}" Margin="0" />
+                    <!-- Aparência -->
+                    <StackPanel x:Name="AppearancePanel" Style="{StaticResource Panel}">
+                        <TextBlock Text="{l:T Appearance.Title}" Style="{StaticResource Title}" />
+                        <TextBlock Text="{l:T Appearance.Intro}" Style="{StaticResource Intro}" />
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <TextBlock Text="&#xE8D2;" Style="{StaticResource IconGlyph}" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Font.Title}" Style="{StaticResource Label}" />
+                                </StackPanel>
+
+                                <TextBlock x:Name="FontSizeLabel" Foreground="{StaticResource Foreground}" Margin="0,0,0,6" />
+                                <Slider x:Name="FontSizeSlider" Minimum="10" Maximum="24" TickFrequency="1"
+                                        IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" />
+                                <DockPanel>
+                                    <TextBlock Text="24px" DockPanel.Dock="Right" Style="{StaticResource Hint}" />
+                                    <TextBlock Text="10px" Style="{StaticResource Hint}" />
+                                </DockPanel>
+
+                                <TextBlock Text="{l:T Font.Weight}" Foreground="{StaticResource Foreground}" Margin="0,14,0,6" />
+                                <ComboBox x:Name="FontWeightBox" SelectedValuePath="Tag">
+                                    <ComboBoxItem Content="{l:T Font.W300}" Tag="300" />
+                                    <ComboBoxItem Content="{l:T Font.W400}" Tag="400" />
+                                    <ComboBoxItem Content="{l:T Font.W500}" Tag="500" />
+                                    <ComboBoxItem Content="{l:T Font.W600}" Tag="600" />
+                                    <ComboBoxItem Content="{l:T Font.W700}" Tag="700" />
+                                </ComboBox>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <TextBlock Text="&#xE771;" Style="{StaticResource IconGlyph}" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Background.Title}" Style="{StaticResource Label}" />
+                                    <v:HelpMark Tip="{l:T Background.ColorHelp}" />
+                                </StackPanel>
+
+                                <TextBlock Text="{l:T Background.Color}" Foreground="{StaticResource Foreground}" Margin="0,0,0,6" />
+                                <DockPanel>
+                                    <Button x:Name="ColorSwatch" DockPanel.Dock="Left" Width="34" Height="34"
+                                            Margin="0,0,8,0" Cursor="Hand" ToolTip="{l:T Background.Color}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="4"
+                                                        BorderBrush="{StaticResource Line}" BorderThickness="1" />
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <TextBox x:Name="ColorBox" MaxLength="7" Tag="#0B0B0B" />
+                                </DockPanel>
+
+                                <TextBlock x:Name="OpacityLabel" Foreground="{StaticResource Foreground}" Margin="0,14,0,6" />
+                                <Slider x:Name="OpacitySlider" Minimum="0" Maximum="100" TickFrequency="1"
+                                        IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" />
+                                <DockPanel>
+                                    <TextBlock Text="100%" DockPanel.Dock="Right" Style="{StaticResource Hint}" />
+                                    <TextBlock Text="0%" Style="{StaticResource Hint}" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}" Margin="0">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <Ellipse Width="12" Height="12" Fill="#9146FF" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Dot.Title}" Style="{StaticResource Label}" />
+                                    <v:HelpMark Tip="{l:T Dot.Help}" />
+                                </StackPanel>
+                                <DockPanel>
+                                    <ToggleButton x:Name="DotSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" />
+                                    <TextBlock Text="{l:T Dot.Label}" Foreground="{StaticResource Foreground}"
+                                               VerticalAlignment="Center" />
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                    <TextBox x:Name="YouTubeBox" Tag="Ex: @OCódigodoRogerinho" Margin="0,0,0,18" />
 
-                    <TextBlock Text="Mensagens e Alertas" Style="{StaticResource Section}" />
+                    <!-- Filtros -->
+                    <StackPanel x:Name="FiltersPanel" Style="{StaticResource Panel}">
+                        <TextBlock Text="{l:T Filters.Title}" Style="{StaticResource Title}" />
+                        <TextBlock Text="{l:T Filters.Intro}" Style="{StaticResource Intro}" />
 
-                    <TextBlock x:Name="DurationLabel" Style="{StaticResource Label}" />
-                    <TextBox x:Name="DurationBox" MaxLength="5" />
-                    <TextBlock Text="0 = as mensagens ficam permanentes na tela" Style="{StaticResource Hint}" />
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <TextBlock Text="&#xE99A;" Style="{StaticResource IconGlyph}" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Filters.Bots}" Style="{StaticResource Label}" />
+                                </StackPanel>
+                                <v:TagInput x:Name="BotsInput" Placeholder="{l:T Filters.BotsPlaceholder}" />
+                                <TextBlock Text="{l:T Filters.BotsHelp}" Style="{StaticResource Hint}" />
+                                <Button x:Name="ResetBotsButton" Content="{l:T Filters.BotsReset}" HorizontalAlignment="Left"
+                                        Style="{StaticResource SecondaryButton}" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
 
-                    <TextBlock Text="Som de alerta para novas mensagens" Style="{StaticResource Label}" Margin="0,14,0,6" />
-                    <DockPanel>
-                        <Button x:Name="TestButton" DockPanel.Dock="Right" Content="Testar" Margin="8,0,0,0"
+                        <Border Style="{StaticResource Card}" Margin="0">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <TextBlock Text="&#xE8F8;" Style="{StaticResource IconGlyph}" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Filters.Users}" Style="{StaticResource Label}" />
+                                </StackPanel>
+                                <v:TagInput x:Name="UsersInput" Placeholder="{l:T Filters.UsersPlaceholder}" />
+                                <TextBlock Text="{l:T Filters.UsersHelp}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Atalhos -->
+                    <StackPanel x:Name="HotkeysPanel" Style="{StaticResource Panel}">
+                        <TextBlock Text="{l:T Hotkeys.Title}" Style="{StaticResource Title}" />
+                        <TextBlock Text="{l:T Hotkeys.Intro}" Style="{StaticResource Intro}" />
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <TextBlock Text="&#xED1A;" Style="{StaticResource IconGlyph}" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Hotkeys.Transparent}" Style="{StaticResource Label}" />
+                                </StackPanel>
+                                <TextBox x:Name="TransparentHotkeyBox" IsReadOnly="True" IsReadOnlyCaretVisible="False" />
+                                <TextBlock Text="{l:T Hotkeys.TransparentHelp}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel Style="{StaticResource FieldHeader}">
+                                    <Border Style="{StaticResource IconBox}">
+                                        <TextBlock Text="&#xE7B3;" Style="{StaticResource IconGlyph}" />
+                                    </Border>
+                                    <TextBlock Text="{l:T Hotkeys.Focus}" Style="{StaticResource Label}" />
+                                </StackPanel>
+                                <TextBox x:Name="FocusHotkeyBox" IsReadOnly="True" IsReadOnlyCaretVisible="False" />
+                                <TextBlock Text="{l:T Hotkeys.FocusHelp}" Style="{StaticResource Hint}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Button x:Name="ResetHotkeysButton" Content="{l:T Hotkeys.Reset}" HorizontalAlignment="Left"
                                 Style="{StaticResource SecondaryButton}" />
-                        <ComboBox x:Name="AlertBox" SelectedValuePath="Tag">
-                            <ComboBoxItem Content="Sem som" Tag="none" />
-                            <ComboBoxItem Content="Alerta 1" Tag="alert1" />
-                            <ComboBoxItem Content="Alerta 2" Tag="alert2" />
-                        </ComboBox>
-                    </DockPanel>
-
-                    <TextBlock Text="Configurações de Fonte" Style="{StaticResource Section}" Margin="0,22,0,12" />
-
-                    <TextBlock x:Name="FontSizeLabel" Style="{StaticResource Label}" />
-                    <Slider x:Name="FontSizeSlider" Minimum="10" Maximum="24" TickFrequency="1"
-                            IsSnapToTickEnabled="True" IsMoveToPointEnabled="True" />
-                    <DockPanel>
-                        <TextBlock Text="24px" DockPanel.Dock="Right" Style="{StaticResource Hint}" />
-                        <TextBlock Text="10px" Style="{StaticResource Hint}" />
-                    </DockPanel>
-
-                    <TextBlock Text="Espessura da fonte" Style="{StaticResource Label}" Margin="0,14,0,6" />
-                    <ComboBox x:Name="FontWeightBox" SelectedValuePath="Tag">
-                        <ComboBoxItem Content="Leve (300)" Tag="300" />
-                        <ComboBoxItem Content="Normal (400)" Tag="400" />
-                        <ComboBoxItem Content="Médio (500)" Tag="500" />
-                        <ComboBoxItem Content="Semi-negrito (600)" Tag="600" />
-                        <ComboBoxItem Content="Negrito (700)" Tag="700" />
-                    </ComboBox>
-
-                    <TextBlock Text="Atalhos de teclado" Style="{StaticResource Section}" Margin="0,22,0,12" />
-
-                    <TextBlock Text="Clique no campo e aperte a combinação nova (com Ctrl ou Alt, ou uma tecla F)."
-                               Style="{StaticResource Hint}" Margin="0,0,0,12" />
-
-                    <TextBlock Text="Modo transparente" Style="{StaticResource Label}" />
-                    <TextBox x:Name="TransparentHotkeyBox" IsReadOnly="True" IsReadOnlyCaretVisible="False" />
-                    <TextBlock Text="Deixa o chat transparente. Aperte de novo para voltar ao normal."
-                               Style="{StaticResource Hint}" Margin="0,4,0,12" />
-
-                    <TextBlock Text="Esconder o chat" Style="{StaticResource Label}" />
-                    <TextBox x:Name="FocusHotkeyBox" IsReadOnly="True" IsReadOnlyCaretVisible="False" />
-                    <TextBlock Text="Esconde o chat e silencia o alerta. Aperte de novo para o chat voltar, mostrando outra vez as mensagens pelo tempo de exibição configurado."
-                               Style="{StaticResource Hint}" Margin="0,4,0,0" />
-
-                    <Button x:Name="ResetHotkeysButton" Content="Restaurar atalhos padrão" HorizontalAlignment="Left"
-                            Style="{StaticResource SecondaryButton}" Margin="0,10,0,0" />
-
-                    <TextBlock x:Name="VersionLabel" Style="{StaticResource Hint}" Margin="0,18,0,0" />
-                </StackPanel>
+                    </StackPanel>
+                </Grid>
             </ScrollViewer>
         </DockPanel>
     </Border>

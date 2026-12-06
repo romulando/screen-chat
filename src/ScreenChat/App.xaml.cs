@@ -12,6 +12,7 @@ public partial class App : Application
     private readonly EventWaitHandle _showSignal;
     private readonly ConfigStore _store = new();
     private readonly AlertPlayer _alert = new();
+    private readonly ThirdPartyEmotes _emotes = new();
 
     private AppConfig _config = new();
     private OverlayWindow _overlay = null!;
@@ -30,6 +31,8 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandledException;
 
         _config = _store.Load();
+        Loc.Use(_config.Language);
+        _emotes.Configure(_config.SevenTvEmotes, _config.BetterTtvEmotes);
 
         _overlay = new OverlayWindow(_config);
         _overlay.SettingsRequested += OpenSettings;
@@ -82,14 +85,15 @@ public partial class App : Application
 
         if (failed.Count == 0 || !notify) return;
 
-        var message = $"Atalho em uso por outro programa: {string.Join(" e ", failed)}";
+        var message = Loc.T("Hotkeys.InUse", string.Join(Loc.T("Hotkeys.And"), failed));
         Trace.TraceWarning(message);
         _tray?.Notify(message);
     }
 
     private void Receive(ChatMessage message)
     {
-        _overlay.AddMessage(message);
+        // Mensagem de bot ou de usuário ignorado não aparece nem toca o alerta
+        if (!_overlay.AddMessage(_emotes.Resolve(message))) return;
         if (!message.IsSystem) _alert.Play(_config.AlertSound);
     }
 
@@ -143,6 +147,9 @@ public partial class App : Application
         _store.Save(updated);
 
         _config = updated;
+        Loc.Use(updated.Language);
+        _tray?.Localize();
+        _emotes.Configure(updated.SevenTvEmotes, updated.BetterTtvEmotes);
         _overlay.ApplyConfig(updated);
         RegisterHotkeys(notify: true);
         // Salvar o mesmo canal do YouTube também reconecta

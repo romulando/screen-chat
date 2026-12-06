@@ -1,3 +1,4 @@
+using ScreenChat.Services;
 using System.Diagnostics;
 using System.Net.Http.Json;
 
@@ -18,7 +19,7 @@ public static class YouTubeClient
         void Status(string text) =>
             emit(ChatMessage.System(ChatPlatform.YouTube, "YouTube-connect", "#FF4D4D", text));
 
-        Status($"Conectando ao canal \"{label}\" ...");
+        Status(Loc.T("Status.YouTubeConnecting", label));
 
         var warnedFailure = false;
         var seen = new HashSet<string>();
@@ -32,7 +33,7 @@ public static class YouTubeClient
                 if (page != null)
                 {
                     warnedFailure = false;
-                    Status($"Conectado ao \"{label}\"");
+                    Status(Loc.T("Status.YouTubeConnected", label));
                     await PollAsync(page, message =>
                     {
                         if (!seen.Add(message.Id)) return;
@@ -58,7 +59,7 @@ public static class YouTubeClient
             if (!warnedFailure)
             {
                 warnedFailure = true;
-                Status($"Sem live em \"{label}\" no momento. Tentando novamente a cada {RetryDelay.TotalSeconds}s...");
+                Status(Loc.T("Status.YouTubeOffline", label, RetryDelay.TotalSeconds));
             }
 
             try { await Task.Delay(RetryDelay, ct); }

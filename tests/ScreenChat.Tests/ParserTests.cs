@@ -43,10 +43,18 @@ public class TwitchTests
     public void Indice_invalido_e_ignorado() =>
         Assert.Equal(new TextPart("oi"), Assert.Single(TwitchParser.SplitEmotes("oi", "25:0-40")));
 
-    [Theory]
-    [InlineData("@display-name=Nightbot :n!n@n PRIVMSG #c :ola")]
-    [InlineData("@display-name=Fulano :f!f@f PRIVMSG #c :!comando")]
-    public void Ignora_bots_e_comandos(string raw) => Assert.Null(Parse(raw));
+    [Fact]
+    public void Ignora_comandos() => Assert.Null(Parse("@display-name=Fulano :f!f@f PRIVMSG #c :!comando"));
+
+    [Fact]
+    public void Guarda_login_e_canal()
+    {
+        var message = Parse("@display-name=Fulaninho;room-id=71092938 :fulano!f@f PRIVMSG #c :oi");
+
+        Assert.Equal("Fulaninho", message!.Author);
+        Assert.Equal("fulano", message.Login);
+        Assert.Equal("71092938", message.RoomId);
+    }
 
     [Fact]
     public void Acao_me_sem_nome_de_exibicao()

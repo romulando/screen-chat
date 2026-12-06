@@ -2,7 +2,7 @@
 
 <h1 align="center">Screen Chat</h1>
 
-<p align="center">Chat da Twitch, YouTube e Kick numa janela transparente, sempre no topo, sem tirar o foco do jogo.<br>Para Windows 10 e 11 (64 bits).</p>
+<p align="center">Chat da Twitch, YouTube, Kick e TikTok numa janela transparente, sempre no topo, sem tirar o foco do jogo.<br>Para Windows 10 e 11 (64 bits).</p>
 
 <p align="center">
   <a href="https://github.com/romulando/screen-chat/releases/latest/download/ScreenChat-win-Setup.exe"><img src="https://img.shields.io/badge/Baixar-Instalador_.exe-111111?style=for-the-badge" alt="Baixar o instalador"></a>
@@ -13,7 +13,7 @@
 
 | Modo transparente (`Ctrl + Alt + H`) | Configurações |
 | --- | --- |
-| <img src="docs/transparente.png" width="520" alt="Só as mensagens sobre a tela"> | <img src="docs/configuracoes.png" width="280" alt="Tela de configurações"> |
+| <img src="docs/transparente.png" width="460" alt="Só as mensagens sobre a tela"> | <img src="docs/configuracoes.png" width="380" alt="Aba Canais das configurações"> |
 
 <sub>Imagens com mensagens de exemplo.</sub>
 
@@ -32,13 +32,27 @@ Os arquivos não são assinados digitalmente, então o Windows SmartScreen pode 
 | Atalho padrão | O que faz |
 | --- | --- |
 | `Ctrl + Alt + H` | Deixa o chat transparente e os cliques passam para o jogo. De novo, volta. |
-| `Ctrl + Alt + A` | Esconde o chat e silencia o alerta. De novo, volta e reexibe as mensagens. |
+| `Ctrl + Alt + A` | Modo Foco: esconde o chat e silencia o alerta. De novo, volta e reexibe as mensagens. |
 
 O botão de minimizar manda a janela para a bandeja; clique no ícone para trazê-la de volta.
 
 Em jogos, use o modo **janela sem borda**: a tela cheia exclusiva cobre qualquer overlay.
 
-Os dois atalhos podem ser trocados nas Configurações: clique no campo e aperte a combinação nova (com Ctrl ou Alt, ou uma tecla F).
+Os dois atalhos podem ser trocados na aba **Atalhos** das Configurações: clique no campo e aperte a combinação nova (com Ctrl ou Alt, ou uma tecla F).
+
+## Configurações
+
+| Aba | O que tem |
+| --- | --- |
+| **Geral** | Idioma (português ou inglês), som de alerta, tempo de exibição das mensagens e dos avisos, emotes do 7TV e do BetterTTV |
+| **Canais** | Twitch, Kick, YouTube e TikTok (o TikTok ainda está em teste) |
+| **Aparência** | Tamanho e espessura da fonte, cor e opacidade do fundo, círculo colorido no lugar do logo da plataforma |
+| **Filtros** | Ignorar bots (lista editável) e ignorar usuários que você não quer ler, em qualquer plataforma |
+| **Atalhos** | Modo transparente e Modo Foco |
+
+| Geral | Aparência | Filtros |
+| --- | --- | --- |
+| <img src="docs/configuracoes-geral.png" width="280" alt="Aba Geral"> | <img src="docs/configuracoes-aparencia.png" width="280" alt="Aba Aparência"> | <img src="docs/configuracoes-filtros.png" width="280" alt="Aba Filtros"> |
 
 Se você usa o Ingame Twitch Chat antigo, feche-o antes: os dois disputam os mesmos atalhos.
 
@@ -53,8 +67,8 @@ dotnet test ScreenChat.sln
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `src\ScreenChat\Chat` | Clientes e parsers da Twitch, YouTube e Kick |
-| `src\ScreenChat\Services` | Configuração, atalhos, bandeja, som, atualização |
+| `src\ScreenChat\Chat` | Clientes e parsers da Twitch, YouTube, Kick e TikTok; filtros e emotes 7TV/BTTV |
+| `src\ScreenChat\Services` | Configuração, idioma, atalhos, bandeja, som, atualização |
 | `src\ScreenChat\Views` | Overlay, linha de mensagem e configurações |
 | `tools\make-icon.ps1` | Recorta a logo e gera o ícone |
 
@@ -77,4 +91,4 @@ Anexe **todo** o conteúdo de `releases\`: o app instalado usa esses arquivos pa
 
 ## Créditos
 
-Reescrita em C# do Ingame Twitch Chat, versão pessoal baseada no [BooChat](https://github.com/0rogerinho/boo-chat-tw), de [devrogerinho.com](https://devrogerinho.com). Os logos da Twitch, YouTube e Kick pertencem às respectivas empresas; este projeto não tem vínculo com elas.
+Reescrita em C# do [BooChat](https://github.com/0rogerinho/boo-chat-tw), de [devrogerinho.com](https://devrogerinho.com). Os logos da Twitch, YouTube, Kick e TikTok pertencem às respectivas empresas; este projeto não tem vínculo com elas.

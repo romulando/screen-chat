@@ -38,7 +38,7 @@ public static class Updater
         if (update is null) return;
 
         var version = update.TargetFullRelease.Version;
-        if (!Ask("Atualização Disponível", $"A versão {version} está disponível. Deseja baixar agora?")) return;
+        if (!Ask(Loc.T("Update.AvailableTitle"), Loc.T("Update.Available", version))) return;
 
         try
         {
@@ -46,12 +46,12 @@ public static class Updater
         }
         catch (Exception error)
         {
-            Show("Erro de Atualização", $"Não foi possível baixar a atualização: {error.Message}",
+            Show(Loc.T("Update.ErrorTitle"), Loc.T("Update.Error", error.Message),
                 MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
-        if (!Ask("Atualização Baixada", "A atualização foi baixada. Reiniciar agora para aplicar?")) return;
+        if (!Ask(Loc.T("Update.DownloadedTitle"), Loc.T("Update.Downloaded"))) return;
 
         beforeRestart();
         manager.ApplyUpdatesAndRestart(update.TargetFullRelease);

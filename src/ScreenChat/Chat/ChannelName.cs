@@ -7,6 +7,17 @@ public static class ChannelName
 
     public static string Kick(string input) => LastSegment(input).TrimStart('@').ToLowerInvariant();
 
+    /// <summary>Aceita "@nome", "nome" ou o link "tiktok.com/@nome/live".</summary>
+    public static string TikTok(string input)
+    {
+        var value = input.Trim();
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Host.EndsWith("tiktok.com"))
+            value = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries)
+                .FirstOrDefault(segment => segment.StartsWith('@')) ?? "";
+
+        return value.TrimStart('@').Trim().ToLowerInvariant();
+    }
+
     /// <summary>Devolve o caminho do canal no YouTube: "@handle" ou "channel/UC...".</summary>
     public static string YouTubePath(string input)
     {
