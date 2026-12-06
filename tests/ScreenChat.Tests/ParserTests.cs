@@ -185,6 +185,42 @@ public class ChannelNameTests
     public void YouTube(string input, string expected) => Assert.Equal(expected, ChannelName.YouTubePath(input));
 }
 
+public class GifTests
+{
+    // GIF 2x1 de dois quadros: o primeiro pinta tudo de vermelho (200 ms), o segundo
+    // desenha um único pixel verde na direita por cima dele (300 ms)
+    private static readonly byte[] TwoFrames =
+    [
+        0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 2, 0, 1, 0, 0x81, 0, 0,
+        255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0,
+        0x21, 0xF9, 4, 0x04, 20, 0, 0, 0,
+        0x2C, 0, 0, 0, 0, 2, 0, 1, 0, 0, 2, 2, 0x04, 0x0A, 0,
+        0x21, 0xF9, 4, 0x04, 30, 0, 0, 0,
+        0x2C, 1, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x4C, 0x01, 0,
+        0x3B
+    ];
+
+    [Fact]
+    public void Monta_os_quadros_sobre_o_anterior()
+    {
+        var gif = ScreenChat.Views.GifFrames.Decode(TwoFrames, 60);
+
+        Assert.Equal((2, 1), (gif.Width, gif.Height));
+        Assert.Equal([200, 500], gif.Ends);
+        Assert.Equal([0, 0, 255, 255, 0, 0, 255, 255], gif.Pixels[0]); // BGRA: vermelho, vermelho
+        Assert.Equal([0, 0, 255, 255, 0, 255, 0, 255], gif.Pixels[1]); // vermelho, verde
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(199, 0)]
+    [InlineData(200, 1)]
+    [InlineData(499, 1)]
+    [InlineData(500, 0)]
+    public void Escolhe_o_quadro_pelo_tempo(long time, int expected) =>
+        Assert.Equal(expected, ScreenChat.Views.GifFrames.Decode(TwoFrames, 60).IndexAt(time));
+}
+
 public class ConfigTests
 {
     [Fact]

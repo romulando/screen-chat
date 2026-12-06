@@ -1,8 +1,9 @@
+using System.Windows.Input;
 using System.Windows.Interop;
 
 namespace ScreenChat.Services;
 
-/// <summary>Atalhos Ctrl+Alt+tecla que funcionam mesmo com o jogo em foco.</summary>
+/// <summary>Atalhos que funcionam mesmo com o jogo em foco.</summary>
 public sealed class GlobalHotkeys : IDisposable
 {
     private readonly HwndSource _source;
@@ -19,14 +20,15 @@ public sealed class GlobalHotkeys : IDisposable
     }
 
     /// <summary>Devolve false se outro programa já usa o atalho.</summary>
-    public bool Register(char key, Action action)
+    public bool Register(Hotkey hotkey, Action action)
     {
-        var id = _actions.Count + 1;
+        var id = _actions.Count == 0 ? 1 : _actions.Keys.Max() + 1;
         var registered = NativeMethods.RegisterHotKey(
             _source.Handle,
             id,
-            NativeMethods.MOD_CONTROL | NativeMethods.MOD_ALT | NativeMethods.MOD_NOREPEAT,
-            char.ToUpperInvariant(key));
+            // ModifierKeys usa os mesmos valores de MOD_ALT, MOD_CONTROL e MOD_SHIFT
+            (uint)hotkey.Modifiers | NativeMethods.MOD_NOREPEAT,
+            (uint)KeyInterop.VirtualKeyFromKey(hotkey.Key));
 
         if (registered) _actions[id] = action;
         return registered;
@@ -43,9 +45,16 @@ public sealed class GlobalHotkeys : IDisposable
         return IntPtr.Zero;
     }
 
-    public void Dispose()
+    /// <summary>Libera todos os atalhos (para registrar outros ou capturar uma combinação nova).</summary>
+    public void Clear()
     {
         foreach (var id in _actions.Keys) NativeMethods.UnregisterHotKey(_source.Handle, id);
+        _actions.Clear();
+    }
+
+    public void Dispose()
+    {
+        Clear();
         _source.Dispose();
     }
 }

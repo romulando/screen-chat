@@ -30,16 +30,13 @@ internal sealed class MessageView : Border
         CornerRadius = new CornerRadius(4);
         Margin = new Thickness(0, 4, 0, 4);
 
-        var text = new TextBlock
-        {
-            TextWrapping = TextWrapping.Wrap,
-            Foreground = Brushes.White,
-            FontFamily = new FontFamily("Segoe UI"),
-            FontSize = config.FontSize,
-            FontWeight = FontWeight.FromOpenTypeWeight(config.FontWeight)
-        };
+        // Duas cópias do texto: a de trás só carrega o contorno e nunca muda; a da frente
+        // tem os emotes. Assim um emote animado não obriga a recalcular os borrões a cada quadro.
+        var text = CreateText(config);
+        var outline = CreateText(config);
 
         text.Inlines.Add(new Run($"{message.Author}: ") { Foreground = ToBrush(message.Color) });
+        outline.Inlines.Add(new Run($"{message.Author}: ") { Foreground = ToBrush(message.Color) });
 
         foreach (var part in message.Parts)
         {
@@ -47,9 +44,12 @@ internal sealed class MessageView : Border
             {
                 case TextPart plain:
                     AddText(text.Inlines, plain.Text, config.FontSize);
+                    AddText(outline.Inlines, plain.Text, config.FontSize);
                     break;
                 case EmotePart emote:
-                    text.Inlines.Add(EmoteImage.Create(emote, message.Platform == ChatPlatform.Twitch ? 30 : 24));
+                    var (picture, space) = EmoteImage.Create(emote, message.Platform == ChatPlatform.Twitch ? 30 : 24);
+                    text.Inlines.Add(picture);
+                    outline.Inlines.Add(space);
                     break;
             }
         }
@@ -68,9 +68,25 @@ internal sealed class MessageView : Border
         var row = new DockPanel();
         row.Children.Add(logo);
         // Duas sombras sem deslocamento fazem o contorno escuro que mantém o texto legível sobre o jogo
-        row.Children.Add(new Border { Effect = Outline(), Child = new Border { Effect = Outline(), Child = text } });
+        var layers = new Grid();
+        layers.Children.Add(new Border
+        {
+            CacheMode = new BitmapCache { SnapsToDevicePixels = true },
+            Child = new Border { Effect = Outline(), Child = new Border { Effect = Outline(), Child = outline } }
+        });
+        layers.Children.Add(text);
+        row.Children.Add(layers);
         Child = row;
     }
+
+    private static TextBlock CreateText(AppConfig config) => new()
+    {
+        TextWrapping = TextWrapping.Wrap,
+        Foreground = Brushes.White,
+        FontFamily = new FontFamily("Segoe UI"),
+        FontSize = config.FontSize,
+        FontWeight = FontWeight.FromOpenTypeWeight(config.FontWeight)
+    };
 
     private static void AddText(InlineCollection inlines, string value, double fontSize)
     {

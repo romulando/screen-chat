@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ScreenChat.Services;
 
 namespace ScreenChat.Chat;
 
@@ -69,9 +70,9 @@ public static class TwitchClient
 
                                 connectedBefore = true;
                                 Status("#3DDC63",
-                                    $"Conectado ao chat de \"{channel}\" Esconder/aparecer a janela com Ctrl + Alt + H");
+                                    $"Conectado ao chat de \"{channel}\" Esconder/aparecer a janela com {HotkeyLabels.Transparent}");
                                 emit(ChatMessage.System(ChatPlatform.Twitch, "AJUDA", "#FFA500",
-                                    "para esconder a janela (Esconder / aparecer) use \"Ctrl + Alt + H\""));
+                                    $"para esconder a janela (Esconder / aparecer) use \"{HotkeyLabels.Transparent}\""));
                                 break;
 
                             case "RECONNECT":

@@ -19,6 +19,12 @@ public sealed class AppConfig
     /// <summary>"none", "alert1" ou "alert2".</summary>
     public string AlertSound { get; set; } = "none";
 
+    /// <summary>Atalho do modo transparente, ex.: "Ctrl + Alt + H".</summary>
+    public string TransparentHotkey { get; set; } = Hotkey.DefaultTransparent.ToString();
+
+    /// <summary>Atalho que esconde o chat e silencia o alerta.</summary>
+    public string FocusHotkey { get; set; } = Hotkey.DefaultFocus.ToString();
+
     /// <summary>Em pixels da tela; null até a janela ser fechada pela primeira vez.</summary>
     public WindowBounds? Window { get; set; }
 
@@ -67,6 +73,13 @@ public sealed class ConfigStore(string? directory = null)
         config.FontSize = Math.Clamp(config.FontSize, 10, 24);
         config.FontWeight = Math.Clamp(config.FontWeight, 300, 700);
         config.MessageDuration = Math.Max(0, config.MessageDuration);
+
+        // Texto inválido ou os dois iguais: volta ao padrão
+        var transparent = Hotkey.TryParse(config.TransparentHotkey, out var t) ? t : Hotkey.DefaultTransparent;
+        var focus = Hotkey.TryParse(config.FocusHotkey, out var f) ? f : Hotkey.DefaultFocus;
+        if (transparent == focus) (transparent, focus) = (Hotkey.DefaultTransparent, Hotkey.DefaultFocus);
+        config.TransparentHotkey = transparent.ToString();
+        config.FocusHotkey = focus.ToString();
         return config;
     }
 }

@@ -121,12 +121,21 @@
 
                     <TextBlock Text="Atalhos de teclado" Style="{StaticResource Section}" Margin="0,22,0,12" />
 
-                    <TextBlock Text="Ctrl + Alt + H" Style="{StaticResource Label}" Margin="0" />
+                    <TextBlock Text="Clique no campo e aperte a combinação nova (com Ctrl ou Alt, ou uma tecla F)."
+                               Style="{StaticResource Hint}" Margin="0,0,0,12" />
+
+                    <TextBlock Text="Modo transparente" Style="{StaticResource Label}" />
+                    <TextBox x:Name="TransparentHotkeyBox" IsReadOnly="True" IsReadOnlyCaretVisible="False" />
                     <TextBlock Text="Deixa o chat transparente. Aperte de novo para voltar ao normal."
-                               Style="{StaticResource Hint}" Margin="0,2,0,10" />
-                    <TextBlock Text="Ctrl + Alt + A" Style="{StaticResource Label}" Margin="0" />
+                               Style="{StaticResource Hint}" Margin="0,4,0,12" />
+
+                    <TextBlock Text="Esconder o chat" Style="{StaticResource Label}" />
+                    <TextBox x:Name="FocusHotkeyBox" IsReadOnly="True" IsReadOnlyCaretVisible="False" />
                     <TextBlock Text="Esconde o chat e silencia o alerta. Aperte de novo para o chat voltar, mostrando outra vez as mensagens pelo tempo de exibição configurado."
-                               Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                               Style="{StaticResource Hint}" Margin="0,4,0,0" />
+
+                    <Button x:Name="ResetHotkeysButton" Content="Restaurar atalhos padrão" HorizontalAlignment="Left"
+                            Style="{StaticResource SecondaryButton}" Margin="0,10,0,0" />
 
                     <TextBlock x:Name="VersionLabel" Style="{StaticResource Hint}" Margin="0,18,0,0" />
                 </StackPanel>

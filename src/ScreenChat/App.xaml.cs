@@ -40,7 +40,8 @@ public partial class App : Application
         _sessions.Apply(_config, restartYouTube: false);
 
         _tray = new TrayIcon(_overlay.ToggleTransparent, _overlay.Hide, ShowOverlay, Quit);
-        RegisterHotkeys();
+        _hotkeys = new GlobalHotkeys();
+        RegisterHotkeys(notify: true);
 
         // Abriram o app de novo: traz a janela existente para a frente
         _showWait = ThreadPool.RegisterWaitForSingleObject(
@@ -64,15 +65,22 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private void RegisterHotkeys()
+    private void RegisterHotkeys(bool notify)
     {
-        _hotkeys = new GlobalHotkeys();
+        if (_hotkeys is null) return;
+        _hotkeys.Clear();
+        HotkeyLabels.Transparent = _config.TransparentHotkey;
 
         var failed = new List<string>();
-        if (!_hotkeys.Register('H', _overlay.ToggleTransparent)) failed.Add("Ctrl + Alt + H");
-        if (!_hotkeys.Register('A', ToggleFocusMode)) failed.Add("Ctrl + Alt + A");
+        Register(_config.TransparentHotkey, _overlay.ToggleTransparent);
+        Register(_config.FocusHotkey, ToggleFocusMode);
 
-        if (failed.Count == 0) return;
+        void Register(string text, Action action)
+        {
+            if (Hotkey.TryParse(text, out var hotkey) && !_hotkeys.Register(hotkey, action)) failed.Add(text);
+        }
+
+        if (failed.Count == 0 || !notify) return;
 
         var message = $"Atalho em uso por outro programa: {string.Join(" e ", failed)}";
         Trace.TraceWarning(message);
@@ -116,10 +124,17 @@ public partial class App : Application
             return;
         }
 
-        _settings = new SettingsWindow(_config.Clone(), SaveSettings);
+        _settings = new SettingsWindow(_config.Clone(), SaveSettings, CaptureHotkey);
         _settings.Closed += (_, _) => _settings = null;
         _settings.Show();
         _settings.Activate();
+    }
+
+    /// <summary>Enquanto um campo de atalho está em foco, os atalhos globais ficam soltos para serem digitados.</summary>
+    private void CaptureHotkey(bool capturing)
+    {
+        if (capturing) _hotkeys?.Clear();
+        else RegisterHotkeys(notify: false);
     }
 
     private void SaveSettings(AppConfig updated)
@@ -129,6 +144,7 @@ public partial class App : Application
 
         _config = updated;
         _overlay.ApplyConfig(updated);
+        RegisterHotkeys(notify: true);
         // Salvar o mesmo canal do YouTube também reconecta
         _sessions.Apply(updated, restartYouTube: true);
     }

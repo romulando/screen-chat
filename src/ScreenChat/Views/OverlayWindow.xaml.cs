@@ -95,6 +95,7 @@ public partial class OverlayWindow : Window
 
     public void ApplyConfig(AppConfig config)
     {
+        EyeButton.ToolTip = $"Deixar transparente ({config.TransparentHotkey})";
         _config = config;
 
         // Recria as linhas para a fonte nova valer também nas mensagens antigas

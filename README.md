@@ -29,7 +29,7 @@ Os arquivos não são assinados digitalmente, então o Windows SmartScreen pode 
 1. Abra o app e clique na engrenagem.
 2. Preencha os canais (deixe em branco o que não usar) e salve.
 
-| Atalho | O que faz |
+| Atalho padrão | O que faz |
 | --- | --- |
 | `Ctrl + Alt + H` | Deixa o chat transparente e os cliques passam para o jogo. De novo, volta. |
 | `Ctrl + Alt + A` | Esconde o chat e silencia o alerta. De novo, volta e reexibe as mensagens. |
@@ -37,6 +37,8 @@ Os arquivos não são assinados digitalmente, então o Windows SmartScreen pode 
 O botão de minimizar manda a janela para a bandeja; clique no ícone para trazê-la de volta.
 
 Em jogos, use o modo **janela sem borda**: a tela cheia exclusiva cobre qualquer overlay.
+
+Os dois atalhos podem ser trocados nas Configurações: clique no campo e aperte a combinação nova (com Ctrl ou Alt, ou uma tecla F).
 
 Se você usa o Ingame Twitch Chat antigo, feche-o antes: os dois disputam os mesmos atalhos.
 

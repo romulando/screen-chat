@@ -25,7 +25,7 @@
                     <Button x:Name="SettingsButton" Style="{StaticResource HeaderButton}" Content="&#xE713;"
                             FontSize="14" ToolTip="Configurações" />
                     <Button x:Name="EyeButton" Style="{StaticResource HeaderButton}" Content="&#xED1A;"
-                            FontSize="14" ToolTip="Deixar transparente (Ctrl + Alt + H)" />
+                            FontSize="14" ToolTip="Deixar transparente" />
 
                     <Button x:Name="CloseWindowButton" DockPanel.Dock="Right" Style="{StaticResource CloseButton}"
                             Content="&#xE8BB;" ToolTip="Fechar" />
