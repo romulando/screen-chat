@@ -72,7 +72,7 @@ public partial class App : Application
     {
         if (_hotkeys is null) return;
         _hotkeys.Clear();
-        HotkeyLabels.Transparent = _config.TransparentHotkey;
+        HotkeyLabels.Focus = _config.FocusHotkey;
 
         var failed = new List<string>();
         Register(_config.TransparentHotkey, _overlay.ToggleTransparent);

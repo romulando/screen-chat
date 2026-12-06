@@ -223,9 +223,10 @@ public class SettingsDataTests
         try
         {
             Loc.Use("en");
-            Assert.Equal("Save", Loc.T("Button.Save"));
+            Assert.Equal("Apply", Loc.T("Button.Apply"));
             Loc.Use("pt");
-            Assert.Equal("Salvar", Loc.T("Button.Save"));
+            Assert.Equal("Aplicar", Loc.T("Button.Apply"));
+            Assert.Equal("Confirmar", Loc.T("Button.Save"));
         }
         finally
         {

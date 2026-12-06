@@ -2,11 +2,15 @@ using System.Windows.Input;
 
 namespace ScreenChat.Services;
 
-/// <summary>Combinação de teclas de um atalho global, gravada na configuração como "Ctrl + Alt + H".</summary>
+/// <summary>Combinação de teclas de um atalho global, gravada na configuração como "Ctrl + Alt + A".</summary>
 public sealed record Hotkey(ModifierKeys Modifiers, Key Key)
 {
-    public static readonly Hotkey DefaultTransparent = new(ModifierKeys.Control | ModifierKeys.Alt, Key.H);
-    public static readonly Hotkey DefaultFocus = new(ModifierKeys.Control | ModifierKeys.Alt, Key.A);
+    public static readonly Hotkey DefaultTransparent = new(ModifierKeys.Control | ModifierKeys.Alt, Key.A);
+    public static readonly Hotkey DefaultFocus = new(ModifierKeys.Control | ModifierKeys.Alt, Key.F);
+
+    // Padrões até a 1.1.2: configuração que ainda tem exatamente estes passa para os novos
+    internal static readonly Hotkey OldDefaultTransparent = new(ModifierKeys.Control | ModifierKeys.Alt, Key.H);
+    internal static readonly Hotkey OldDefaultFocus = new(ModifierKeys.Control | ModifierKeys.Alt, Key.A);
 
     /// <summary>Exige Ctrl ou Alt (ou uma tecla F), para uma letra solta não ser roubada do jogo.</summary>
     public static bool IsValid(ModifierKeys modifiers, Key key)
@@ -69,8 +73,8 @@ public sealed record Hotkey(ModifierKeys Modifiers, Key Key)
     }
 }
 
-/// <summary>Atalho atual do modo transparente, citado nas mensagens de ajuda do chat.</summary>
+/// <summary>Atalho atual do Modo Foco (esconde e mostra a janela), citado nas mensagens de ajuda do chat.</summary>
 public static class HotkeyLabels
 {
-    public static volatile string Transparent = Hotkey.DefaultTransparent.ToString();
+    public static volatile string Focus = Hotkey.DefaultFocus.ToString();
 }

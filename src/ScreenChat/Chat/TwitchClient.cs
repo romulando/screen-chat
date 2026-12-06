@@ -69,9 +69,9 @@ public static class TwitchClient
                                 }
 
                                 connectedBefore = true;
-                                Status("#3DDC63", Loc.T("Status.TwitchConnected", channel, HotkeyLabels.Transparent));
+                                Status("#3DDC63", Loc.T("Status.TwitchConnected", channel, HotkeyLabels.Focus));
                                 emit(ChatMessage.System(ChatPlatform.Twitch, Loc.T("Status.Help"), "#FFA500",
-                                    Loc.T("Status.HelpText", HotkeyLabels.Transparent)));
+                                    Loc.T("Status.HelpText", HotkeyLabels.Focus)));
                                 break;
 
                             case "RECONNECT":

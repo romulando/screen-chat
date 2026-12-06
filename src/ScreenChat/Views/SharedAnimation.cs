@@ -43,7 +43,7 @@ internal sealed class SharedAnimation
 
     private static void Wake(object sender, DependencyPropertyChangedEventArgs e)
     {
-        // Mensagem reexibida (Ctrl+Alt+A) ou janela de volta: o relógio retoma
+        // Mensagem reexibida (Modo Foco) ou janela de volta: o relógio retoma
         if (e.NewValue is true) Clock.Start();
     }
 

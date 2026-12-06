@@ -46,7 +46,7 @@ public sealed class AppConfig
     /// <summary>"none", "alert1" ou "alert2".</summary>
     public string AlertSound { get; set; } = "none";
 
-    /// <summary>Atalho do modo transparente, ex.: "Ctrl + Alt + H".</summary>
+    /// <summary>Atalho do modo transparente, ex.: "Ctrl + Alt + A".</summary>
     public string TransparentHotkey { get; set; } = Hotkey.DefaultTransparent.ToString();
 
     /// <summary>Atalho do Modo Foco: esconde o chat e silencia o alerta.</summary>
@@ -122,6 +122,10 @@ public sealed class ConfigStore(string? directory = null)
         var transparent = Hotkey.TryParse(config.TransparentHotkey, out var t) ? t : Hotkey.DefaultTransparent;
         var focus = Hotkey.TryParse(config.FocusHotkey, out var f) ? f : Hotkey.DefaultFocus;
         if (transparent == focus) (transparent, focus) = (Hotkey.DefaultTransparent, Hotkey.DefaultFocus);
+
+        // Quem nunca mudou os atalhos ganha os padrões novos; quem personalizou fica como está
+        if (transparent == Hotkey.OldDefaultTransparent && focus == Hotkey.OldDefaultFocus)
+            (transparent, focus) = (Hotkey.DefaultTransparent, Hotkey.DefaultFocus);
         config.TransparentHotkey = transparent.ToString();
         config.FocusHotkey = focus.ToString();
         return config;

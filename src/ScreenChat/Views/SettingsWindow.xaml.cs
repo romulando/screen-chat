@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using ScreenChat.Chat;
 using ScreenChat.Services;
 using Forms = System.Windows.Forms;
@@ -16,10 +17,17 @@ public partial class SettingsWindow : Window
     private const int DefaultTimedSeconds = 15;
 
     private readonly AlertPlayer _preview = new();
+    private readonly DispatcherTimer _appliedTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
+    private readonly Action<AppConfig> _save;
+
+    // Última configuração salva; cada aplicação parte de uma cópia dela
+    private AppConfig _applied;
 
     /// <param name="captureHotkey">true enquanto um campo de atalho está em foco.</param>
     public SettingsWindow(AppConfig config, Action<AppConfig> save, Action<bool> captureHotkey)
     {
+        _applied = config;
+        _save = save;
         InitializeComponent();
 
         SetUpNavigation();
@@ -81,59 +89,83 @@ public partial class SettingsWindow : Window
         CloseWindowButton.Click += (_, _) => Close();
         CancelButton.Click += (_, _) => Close();
 
+        // Aplicar deixa a janela aberta: o próprio botão confirma por um instante
+        _appliedTimer.Tick += (_, _) =>
+        {
+            _appliedTimer.Stop();
+            ApplyButton.Content = Loc.T("Button.Apply");
+        };
+        ApplyButton.Click += (_, _) =>
+        {
+            if (!TryApply()) return;
+            ApplyButton.Content = Loc.T("Button.Applied");
+            _appliedTimer.Stop();
+            _appliedTimer.Start();
+        };
         SaveButton.Click += (_, _) =>
         {
-            if (TransparentHotkeyBox.Text == FocusHotkeyBox.Text)
-            {
-                NavHotkeys.IsChecked = true;
-                MessageBox.Show(this, Loc.T("Hotkeys.Different"), "Screen Chat",
-                    MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-
-            config.Language = LanguageBox.SelectedValue as string ?? Loc.Language;
-            config.AlertSound = SelectedAlert;
-            config.MessageDuration = Duration(ViewersAlwaysSwitch, ViewersSecondsBox);
-            config.SystemMessageDuration = Duration(SystemAlwaysSwitch, SystemSecondsBox);
-            config.SevenTvEmotes = SevenTvSwitch.IsChecked == true;
-            config.BetterTtvEmotes = BetterTtvSwitch.IsChecked == true;
-
-            config.TwitchChannel = TwitchBox.Text.Trim();
-            config.KickSlug = KickBox.Text.Trim();
-            config.YouTubeChannel = YouTubeBox.Text.Trim();
-            config.TikTokChannel = TikTokBox.Text.Trim();
-
-            config.FontSize = FontSizeSlider.Value;
-            config.FontWeight = int.Parse((string)FontWeightBox.SelectedValue);
-            // Cor digitada inválida: mantém a que estava
-            if (ColorText.TryNormalize(ColorBox.Text, out var color)) config.BackgroundColor = color;
-            config.BackgroundOpacity = (int)OpacitySlider.Value;
-            config.PlatformColorDot = DotSwitch.IsChecked == true;
-
-            config.IgnoredBots = [.. BotsInput.Tags];
-            config.IgnoredUsers = [.. UsersInput.Tags];
-
-            config.TransparentHotkey = TransparentHotkeyBox.Text;
-            config.FocusHotkey = FocusHotkeyBox.Text;
-
-            try
-            {
-                save(config);
-                Close();
-            }
-            catch (Exception error)
-            {
-                Trace.TraceError(error.ToString());
-                MessageBox.Show(this, Loc.T("Error.Save", error.Message), "Screen Chat",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
-            }
+            if (TryApply()) Close();
         };
 
         Closed += (_, _) =>
         {
             captureHotkey(false);
             _preview.Stop();
+            _appliedTimer.Stop();
         };
+    }
+
+    /// <summary>Salva o que está na tela sem fechar; false se algo impediu (o aviso já foi mostrado).</summary>
+    private bool TryApply()
+    {
+        if (TransparentHotkeyBox.Text == FocusHotkeyBox.Text)
+        {
+            NavHotkeys.IsChecked = true;
+            MessageBox.Show(this, Loc.T("Hotkeys.Different"), "Screen Chat",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+
+        // Cópia nova a cada vez: o app guarda a configuração aplicada e ela não pode mudar por fora
+        var config = _applied.Clone();
+        config.Language = LanguageBox.SelectedValue as string ?? Loc.Language;
+        config.AlertSound = SelectedAlert;
+        config.MessageDuration = Duration(ViewersAlwaysSwitch, ViewersSecondsBox);
+        config.SystemMessageDuration = Duration(SystemAlwaysSwitch, SystemSecondsBox);
+        config.SevenTvEmotes = SevenTvSwitch.IsChecked == true;
+        config.BetterTtvEmotes = BetterTtvSwitch.IsChecked == true;
+
+        config.TwitchChannel = TwitchBox.Text.Trim();
+        config.KickSlug = KickBox.Text.Trim();
+        config.YouTubeChannel = YouTubeBox.Text.Trim();
+        config.TikTokChannel = TikTokBox.Text.Trim();
+
+        config.FontSize = FontSizeSlider.Value;
+        config.FontWeight = int.Parse((string)FontWeightBox.SelectedValue);
+        // Cor digitada inválida: mantém a que estava
+        if (ColorText.TryNormalize(ColorBox.Text, out var color)) config.BackgroundColor = color;
+        config.BackgroundOpacity = (int)OpacitySlider.Value;
+        config.PlatformColorDot = DotSwitch.IsChecked == true;
+
+        config.IgnoredBots = [.. BotsInput.Tags];
+        config.IgnoredUsers = [.. UsersInput.Tags];
+
+        config.TransparentHotkey = TransparentHotkeyBox.Text;
+        config.FocusHotkey = FocusHotkeyBox.Text;
+
+        try
+        {
+            _save(config);
+            _applied = config;
+            return true;
+        }
+        catch (Exception error)
+        {
+            Trace.TraceError(error.ToString());
+            MessageBox.Show(this, Loc.T("Error.Save", error.Message), "Screen Chat",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
+        }
     }
 
     private void SetUpNavigation()

@@ -11,7 +11,7 @@
 
 ![Screen Chat com mensagens das três plataformas](docs/overlay.png)
 
-| Modo transparente (`Ctrl + Alt + H`) | Configurações |
+| Modo transparente (`Ctrl + Alt + A`) | Configurações |
 | --- | --- |
 | <img src="docs/transparente.png" width="460" alt="Só as mensagens sobre a tela"> | <img src="docs/configuracoes.png" width="380" alt="Aba Canais das configurações"> |
 
@@ -31,8 +31,8 @@ Os arquivos não são assinados digitalmente, então o Windows SmartScreen pode 
 
 | Atalho padrão | O que faz |
 | --- | --- |
-| `Ctrl + Alt + H` | Deixa o chat transparente e os cliques passam para o jogo. De novo, volta. |
-| `Ctrl + Alt + A` | Modo Foco: esconde o chat e silencia o alerta. De novo, volta e reexibe as mensagens. |
+| `Ctrl + Alt + A` | Deixa o chat transparente e os cliques passam para o jogo. De novo, volta. |
+| `Ctrl + Alt + F` | Modo Foco: esconde o chat e silencia o alerta. De novo, volta e reexibe as mensagens. |
 
 O botão de minimizar manda a janela para a bandeja; clique no ícone para trazê-la de volta.
 
