@@ -75,4 +75,4 @@ Anexe **todo** o conteúdo de `releases\`: o app instalado usa esses arquivos pa
 
 ## Créditos
 
-Reescrita em C# do Ingame Twitch Chat, versão pessoal baseada no [BooChat](https://github.com/0rogerinho/boo-chat-tw), de [devrogerinho.com](https://devrogerinho.com). Os sons de alerta vêm de lá. Os logos da Twitch, YouTube e Kick pertencem às respectivas empresas; este projeto não tem vínculo com elas.
+Reescrita em C# do Ingame Twitch Chat, versão pessoal baseada no [BooChat](https://github.com/0rogerinho/boo-chat-tw), de [devrogerinho.com](https://devrogerinho.com). Os logos da Twitch, YouTube e Kick pertencem às respectivas empresas; este projeto não tem vínculo com elas.
